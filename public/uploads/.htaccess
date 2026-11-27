@@ -1,0 +1,5 @@
+# Panelden yüklenen dosyalar: betik çalıştırılmaz, dizin listelenmez
+Options -Indexes
+<FilesMatch "\.(php[0-9]?|phtml|phar|pl|py|cgi|sh|asp|aspx|jsp|htaccess)$">
+  Require all denied
+</FilesMatch>

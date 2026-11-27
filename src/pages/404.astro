@@ -1,0 +1,27 @@
+---
+// Sunucu .htaccess içindeki "ErrorDocument 404 /404.html" ile bu sayfayı gösterir.
+import Base from '../layouts/Base.astro';
+---
+<Base title="Sayfa bulunamadı" searchable={false} noindex>
+  <section class="section nf">
+    <div class="wrap prose">
+      <p class="code" aria-hidden="true">404</p>
+      <h1>Aradığınız sayfa bulunamadı</h1>
+      <p>Sayfa taşınmış, adı değişmiş ya da kaldırılmış olabilir. Aradığınızı sayfanın üstündeki arama simgesiyle bulabilir ya da aşağıdaki bağlantıları kullanabilirsiniz.</p>
+      <p class="links">
+        <a class="btn btn-dark" href="/">Ana sayfa</a>
+        <a href="/duyurular/">Duyurular</a>
+        <a href="/belgeler/">Ölçütler ve Belgeler</a>
+        <a href="/iletisim/">İletişim</a>
+      </p>
+      <p class="en" lang="en">Page not found. <a href="/en/">Go to the English home page</a>.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { padding-block: clamp(3rem, 8vw, 6rem); }
+  .code { font-family: var(--serif, serif); font-size: clamp(3.5rem, 12vw, 6rem); line-height: 1; margin: 0 0 .5rem; color: var(--brass, #b08d57); }
+  .links { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-top: 1.5rem; }
+  .en { margin-top: 2rem; color: var(--muted, #5b6575); font-size: .95rem; }
+</style>

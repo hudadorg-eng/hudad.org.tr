@@ -56,11 +56,23 @@ Notlar:
 5. **Yayın iş akışı:** `.github/workflows/deploy.yml` dosyasındaki gizli değerler (`DEPLOY_*`) GitHub'da tanımlanır. Bundan sonra paneldeki her kayıt siteyi kendiliğinden günceller.
 6. **İsteğe bağlı onay akışı:** İçeriklerin yayından önce onaylanması isteniyorsa `config.yml` dosyasına `publish_mode: editorial_workflow` eklenir. Bu durumda panelde Taslak → İncelemede → Yayına hazır aşamaları oluşur.
 
+## cPanel'e elle yükleme
+
+Otomatik yayın kurulana kadar site elle yüklenir:
+
+```bash
+npm run paket    # derler ve proje kökünde site.zip üretir (gizli .htaccess dosyaları dahil)
+```
+
+`site.zip` cPanel → File Manager ile `public_html` içine yüklenip **Extract** edilir. Form ayarları (`hudad-data/config.php`) `public_html`'in bir üst klasöründe durur ve yeniden yüklemelerde değişmez. Adım adım anlatım için aşağıdaki "Formlar → Sunucuda bir kerelik kurulum" bölümüne bakın.
+
+`public/.htaccess` dosyası sunucu tarafını ayarlar: özel 404 sayfası, `www` → alan adı yönlendirmesi, güvenlik başlıkları (HSTS yalnızca HTTPS'te), önbellek kuralları ve sıkıştırma. HTTPS'e zorlama cPanel → Domains → **Force HTTPS Redirect** ile açılır; sertifika hazır olmadan açılmaması için `.htaccess` dosyasına konmamıştır. `public/uploads/.htaccess` yüklenen dosyalarda betik çalıştırılmasını engeller.
+
 ## Güvenlik
 
 - İçerik yönetimi için sunucuda panel ya da veritabanı yoktur; `/admin` yalnızca tarayıcıda çalışan bir sayfadır. Yetki GitHub hesabıyla (ve 2FA ile) sağlanır. Sunucuda çalışan tek kod, aşağıdaki form işleyicisidir.
 - Panel betiği sabit sürümle (`decap-cms@3.17.3`) ve SRI bütünlük karmasıyla yüklenir. Sürüm yükseltilirken karma da yenilenir.
-- Sunucu yapılandırmasına güvenlik başlıkları eklenmelidir: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`.
+- Güvenlik başlıkları (`Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`) `public/.htaccess` ile gönderilir. Nginx kullanılırsa aynı başlıklar sunucu yapılandırmasına eklenmelidir.
 
 ## Formlar
 

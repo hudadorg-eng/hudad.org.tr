@@ -14,3 +14,7 @@ Thumbs.db
 *.log
 .vscode/
 .idea/
+
+# cPanel yükleme paketi (gizli değerler içerir)
+yayin-paketi/
+site.zip

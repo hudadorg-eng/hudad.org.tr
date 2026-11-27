@@ -1,0 +1,55 @@
+# HUDAD — Apache / cPanel ayarları (dist/ ile birlikte public_html'e yüklenir)
+
+Options -Indexes
+DirectoryIndex index.html index.php
+ErrorDocument 404 /404.html
+
+AddDefaultCharset utf-8
+AddType application/manifest+json .webmanifest
+AddType application/wasm .wasm
+AddType application/xml .xml
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # www.hudad.org.tr → hudad.org.tr (http/https korunur)
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteCond %{HTTPS} =on
+  RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ http://%1%{REQUEST_URI} [R=301,L]
+
+  # Gizli dosyalar (.git, .env vb.) dışarıya kapalı; SSL doğrulaması için .well-known açık
+  RewriteRule (^|/)\.(?!well-known/) - [R=404,L]
+</IfModule>
+
+# HTTPS yönlendirmesi: cPanel → Domains → "Force HTTPS Redirect" ile açın
+# (sertifika hazır olmadan açılırsa site erişilemez olur, o yüzden burada zorlanmaz).
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), interest-cohort=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # Yalnızca HTTPS bağlantılarında gönderilir
+  Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
+
+  # Önbellek: adı içerik karması taşıyan dosyalar 1 yıl, HTML her seferinde denetlenir
+  <FilesMatch "\.(html|xml|txt)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <If "%{REQUEST_URI} =~ m#^/_astro/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  <If "%{REQUEST_URI} =~ m#^/pagefind/#">
+    Header set Cache-Control "public, max-age=3600"
+  </If>
+  <FilesMatch "\.(svg|png|jpe?g|webp|avif|ico|woff2?)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/xml application/javascript text/javascript application/json image/svg+xml
+</IfModule>
