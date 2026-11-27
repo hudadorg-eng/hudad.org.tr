@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import Article from '../../components/Article.astro';
+import { nav, utilityNav, legalNav } from '../../data/site';
+import { getSayfa } from '../../lib/content';
+
+export function getStaticPaths() {
+  const all = [...nav.flatMap((g) => [g, ...(g.children ?? [])]), ...utilityNav, ...legalNav];
+  const seen = new Set<string>();
+  return all
+    .filter((p) => !p.href.includes('#') && !seen.has(p.href) && seen.add(p.href))
+    .map((p) => ({ params: { slug: p.href.slice(1) }, props: { title: p.en, path: p.href } }));
+}
+const { title, path } = Astro.props;
+const entry = await getSayfa(path, 'en');
+const t = entry?.data.title ?? title;
+---
+<Base title={t} lang="en" description={entry?.data.lead} searchable={!!entry} noindex={!entry}>
+  <PageHead title={t} lead={entry?.data.lead} lang="en" crumbs={[{ label: t }]} />
+  {entry ? <Article entry={entry} lang="en" sidePath={path} /> : (
+    <section class="section">
+      <div class="wrap prose">
+        <p class="notice">The English version of this page is in preparation.</p>
+        <p><a href={path}>View the Turkish version</a> or <a href="/en/iletisim">contact us</a>.</p>
+      </div>
+    </section>
+  )}
+</Base>

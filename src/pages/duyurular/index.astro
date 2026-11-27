@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { fmtDate } from '../../data/site';
+import { getDuyurular, splitId } from '../../lib/content';
+const list = await getDuyurular('tr');
+---
+<Base title="Duyurular ve Haberler">
+  <PageHead title="Duyurular ve Haberler" crumbs={[{ label: 'Duyurular' }]} />
+  <section class="section">
+    <div class="wrap list">
+      {list.length === 0 && <p class="notice">Henüz duyuru yayımlanmadı.</p>}
+      {list.map((a) => (
+        <article class="item">
+          <time datetime={a.data.date}>{fmtDate(a.data.date)}</time>
+          <div>
+            <span class="tag">{a.data.tag}</span>
+            <h2><a href={`/duyurular/${splitId(a.id).slug}`}>{a.data.title}</a></h2>
+            <p>{a.data.excerpt}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</Base>
+<style>
+  .list { max-width: 880px; }
+  .item { display: grid; grid-template-columns: 170px 1fr; gap: 2rem; padding: 2rem 0; border-bottom: 1px solid var(--line); }
+  time { font: 600 .95rem var(--serif); color: var(--brass-dark); padding-top: .2rem; }
+  h2 { font-size: 1.4rem; margin: .6rem 0 .4rem; }
+  h2 a { color: var(--navy-900); text-decoration: none; }
+  h2 a:hover { color: var(--brass-dark); }
+  p { color: var(--muted); margin: 0; }
+  @media (max-width: 600px) { .item { grid-template-columns: 1fr; gap: .5rem; } }
+</style>

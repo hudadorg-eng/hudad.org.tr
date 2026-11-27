@@ -1,0 +1,32 @@
+---
+import FormPage from '../../components/FormPage.astro';
+import FormShell from '../../components/FormShell.astro';
+import Field from '../../components/Field.astro';
+---
+<FormPage title="Üyelik Başvuru Formu" path="/uyelik/basvuru" group="Üyelik"
+  lead="Hukuk fakülteleri adına derneğe üyelik başvurusu.">
+  <FormShell type="uyelik" submitLabel="Başvuruyu gönder">
+    <div class="row">
+      <Field name="university" label="Üniversite" required maxlength={200} />
+      <Field name="faculty" label="Fakülte" required maxlength={200} value="Hukuk Fakültesi" />
+    </div>
+    <div class="row">
+      <Field name="name" label="Yetkili / temsilci" required autocomplete="name" maxlength={120} />
+      <Field name="title" label="Unvan / görev" maxlength={120} hint="Örn. Dekan, Dekan Yardımcısı" />
+    </div>
+    <div class="row">
+      <Field name="email" label="E-posta" type="email" required autocomplete="email" maxlength={160} />
+      <Field name="phone" label="Telefon" type="tel" autocomplete="tel" maxlength={30} />
+    </div>
+    <Field name="message" label="Not" type="textarea" rows={4} maxlength={3000} />
+  </FormShell>
+
+  <div class="card" slot="aside">
+    <h2>Sonraki adımlar</h2>
+    <ul>
+      <li>Başvurunuz Yönetim Kurulunca değerlendirilir.</li>
+      <li>Gerekli belgeler ve aidat bilgisi e-postayla iletilir.</li>
+    </ul>
+    <p><a href="/uyelik/kosullar">Üyelik koşulları →</a></p>
+  </div>
+</FormPage>

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+
+# Ortam ve gizli değerler (gerçek config.php depoya girmez, sunucuda web kökünün dışında durur)
+.env
+.env.*
+hudad-data/
+public/api/config.php
+
+# Sistem / editör
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

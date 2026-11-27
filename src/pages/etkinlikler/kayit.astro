@@ -1,0 +1,54 @@
+---
+import FormPage from '../../components/FormPage.astro';
+import FormShell from '../../components/FormShell.astro';
+import Field from '../../components/Field.astro';
+import { getCollection } from 'astro:content';
+import { fmtDate } from '../../data/site';
+
+// Kayda açık ve tarihi geçmemiş etkinlikler (site her içerik değişikliğinde yeniden derlenir)
+const today = new Date().toISOString().slice(0, 10);
+const events = (await getCollection('etkinlikler'))
+  .filter((e) => e.data.kayit && e.data.date >= today)
+  .sort((a, b) => a.data.date.localeCompare(b.data.date))
+  .map((e) => ({ id: e.id, label: `${e.data.title} — ${fmtDate(e.data.date)}`, place: e.data.place }));
+---
+<FormPage title="Etkinlik Kaydı" path="/etkinlikler/kayit" group="Etkinlikler"
+  lead="Bilgilendirme toplantıları, değerlendirici eğitimleri ve çalıştaylar için kayıt formu.">
+  {events.length === 0 ? (
+    <p class="notice">Şu anda kayda açık etkinlik bulunmamaktadır. Yeni etkinlikler <a href="/duyurular">duyurular</a> sayfasında ilan edilir.</p>
+  ) : (
+    <FormShell type="etkinlik" submitLabel="Kaydımı oluştur" id="eventForm">
+      <div class="field">
+        <label for="f-event">Etkinlik<span class="star" aria-hidden="true">*</span></label>
+        <select id="f-event" name="event" required>
+          <option value="">Seçiniz</option>
+          {events.map((e) => <option value={e.label} data-id={e.id}>{e.label}{e.place ? ` (${e.place})` : ''}</option>)}
+        </select>
+      </div>
+      <div class="row">
+        <Field name="name" label="Ad Soyad" required autocomplete="name" maxlength={120} />
+        <Field name="title" label="Unvan / görev" maxlength={120} />
+      </div>
+      <Field name="institution" label="Kurum" required autocomplete="organization" maxlength={200} />
+      <div class="row">
+        <Field name="email" label="E-posta" type="email" required autocomplete="email" maxlength={160} />
+        <Field name="phone" label="Telefon" type="tel" autocomplete="tel" maxlength={30} />
+      </div>
+      <Field name="attendance" label="Katılım şekli" type="radio" required options={['Yüz yüze', 'Çevrimiçi']} />
+    </FormShell>
+  )}
+  <div class="card" slot="aside">
+    <h2>Bilgi</h2>
+    <p>Kaydınız alındıktan sonra etkinlik bağlantısı ya da yer bilgisi e-posta adresinize gönderilir.</p>
+    <p><a href="/etkinlikler/takvim">Etkinlik takvimi →</a></p>
+  </div>
+</FormPage>
+<script>
+  // /etkinlikler/kayit?e=<etkinlik-kimliği> ile gelindiğinde etkinliği önceden seç
+  const id = new URLSearchParams(location.search).get('e');
+  const sel = document.getElementById('f-event') as HTMLSelectElement | null;
+  if (id && sel) {
+    const opt = [...sel.options].find((o) => o.dataset.id === id);
+    if (opt) sel.value = opt.value;
+  }
+</script>

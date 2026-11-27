@@ -1,0 +1,34 @@
+---
+// Menüdeki sayfalar: yönetim panelinde "Sayfalar" altında içeriği girildiyse onu,
+// girilmediyse "hazırlanıyor" notunu gösterir.
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Article from '../components/Article.astro';
+import { nav, utilityNav, legalNav, builtPages } from '../data/site';
+import { getSayfa } from '../lib/content';
+
+export function getStaticPaths() {
+  const all = [
+    ...nav.flatMap((g) => [{ ...g, group: undefined as string | undefined }, ...(g.children ?? []).map((c) => ({ ...c, group: g.tr }))]),
+    ...utilityNav, ...legalNav,
+  ];
+  const seen = new Set<string>();
+  return all
+    .filter((p) => !p.href.includes('#') && !builtPages.has(p.href) && !seen.has(p.href) && seen.add(p.href))
+    .map((p) => ({ params: { slug: p.href.slice(1) }, props: { title: p.tr, group: (p as { group?: string }).group, path: p.href } }));
+}
+const { title, group, path } = Astro.props;
+const entry = await getSayfa(path, 'tr');
+const t = entry?.data.title ?? title;
+---
+<Base title={t} description={entry?.data.lead} searchable={!!entry} noindex={!entry}>
+  <PageHead title={t} lead={entry?.data.lead} crumbs={group ? [{ label: group }, { label: t }] : [{ label: t }]} />
+  {entry ? <Article entry={entry} sidePath={path} /> : (
+    <section class="section">
+      <div class="wrap prose">
+        <p class="notice">Bu sayfanın içeriği dernek tarafından hazırlanmaktadır ve onaylandıktan sonra yayımlanacaktır.</p>
+        <p>Sorularınız için <a href="/iletisim">iletişim sayfamızı</a> kullanabilirsiniz.</p>
+      </div>
+    </section>
+  )}
+</Base>

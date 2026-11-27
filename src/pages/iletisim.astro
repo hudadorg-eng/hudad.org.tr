@@ -1,0 +1,81 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import FormShell from '../components/FormShell.astro';
+import Field from '../components/Field.astro';
+import { org } from '../data/site';
+---
+<Base title="İletişim" description="HUDAD iletişim bilgileri, iletişim ile şikâyet ve öneri formu.">
+  <PageHead title="İletişim" lead="Sorularınız, şikâyet ve önerileriniz için bize ulaşın. Şikâyetler İtiraz ve Şikâyet Yönergesine göre kayıt altına alınır." crumbs={[{ label: 'İletişim' }]} />
+  <section class="section">
+    <div class="wrap grid">
+      <aside class="info">
+        <div class="card box">
+          <h2>İletişim Bilgileri</h2>
+          <dl>
+            <dt>Adres</dt> <dd>{org.address}</dd>
+            <dt>E-posta</dt> <dd><a href={`mailto:${org.email}`}>{org.email}</a></dd>
+            <dt>Akreditasyon</dt> <dd><a href={`mailto:${org.emailAccreditation}`}>{org.emailAccreditation}</a></dd>
+            <dt>Telefon</dt> <dd>{org.phone}</dd>
+          </dl>
+        </div>
+        <div class="map" data-pagefind-ignore role="img" aria-label="Harita: Çukurambar, Ankara">
+          <span>Harita alanı — çerez onayından sonra yüklenecek</span>
+        </div>
+      </aside>
+
+      <div class="card box" id="sikayet">
+        <div class="tabs" role="tablist" aria-label="Form türü">
+          <button role="tab" aria-selected="true" data-type="iletisim" type="button">Genel iletişim</button>
+          <button role="tab" aria-selected="false" data-type="sikayet" type="button">Şikâyet ve öneri</button>
+        </div>
+        <FormShell type="iletisim" id="contactForm">
+          <div class="row">
+            <Field name="name" label="Ad Soyad" required autocomplete="name" maxlength={120} />
+            <Field name="email" label="E-posta" type="email" required autocomplete="email" maxlength={160} />
+          </div>
+          <Field name="org" label="Kurum" autocomplete="organization" maxlength={200} />
+          <div id="catField" hidden>
+            <Field name="category" label="Konu" type="select" options={['Akreditasyon süreci hakkında şikâyet', 'Değerlendirici hakkında şikâyet', 'Öneri', 'Diğer']} />
+          </div>
+          <Field name="message" label="Mesajınız" type="textarea" required rows={6} maxlength={5000} />
+        </FormShell>
+      </div>
+    </div>
+  </section>
+</Base>
+<script>
+  const form = document.getElementById('contactForm') as HTMLFormElement;
+  const tabs = document.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+  const typeInput = form.querySelector<HTMLInputElement>('input[name="type"]')!;
+  const catWrap = document.getElementById('catField')!;
+  const cat = catWrap.querySelector('select')!;
+  const set = (t: string) => {
+    tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.type === t)));
+    typeInput.value = t;
+    catWrap.hidden = t !== 'sikayet';
+    cat.required = t === 'sikayet';
+    cat.disabled = t !== 'sikayet'; // genel iletişimde gönderilmez
+  };
+  tabs.forEach((b) => b.addEventListener('click', () => set(b.dataset.type!)));
+  set(location.hash === '#sikayet' ? 'sikayet' : 'iletisim');
+  // form.reset() gizli tür alanını sıfırlamaz; seçili sekme korunur
+</script>
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 2rem; align-items: start; }
+  .grid > * { min-width: 0; }
+  .box { padding: 2rem; }
+  .info { display: grid; gap: 1rem; }
+  .info > * { min-width: 0; }
+  dd { overflow-wrap: anywhere; }
+  .box h2 { font-size: 1.35rem; }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .6rem 1.25rem; font-size: .95rem; }
+  dt { font-weight: 600; color: var(--brass-dark); }
+  dd { margin: 0; }
+  .map { aspect-ratio: 4/3; border-radius: var(--radius); border: 1px solid var(--line); display: grid; place-items: center; text-align: center; padding: 1.5rem; color: var(--muted); font-size: .85rem;
+    background: repeating-linear-gradient(45deg, #eef1f5 0 12px, #e6eaf0 12px 24px); }
+  .tabs { display: inline-flex; background: var(--navy-100); border-radius: 999px; padding: 4px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tabs button { border: 0; background: none; font: 600 .9rem var(--sans); padding: .6rem 1.1rem; border-radius: 999px; cursor: pointer; color: var(--navy-800); }
+  .tabs button[aria-selected="true"] { background: #fff; box-shadow: var(--shadow); }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+</style>

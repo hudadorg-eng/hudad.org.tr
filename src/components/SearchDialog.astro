@@ -1,0 +1,147 @@
+---
+// Site içi arama (Pagefind). İndeks derleme sonrasında `pagefind --site dist` ile üretilir;
+// tarayıcıda yalnızca gereken parçalar indirilir, sunucu tarafı yoktur.
+import type { Lang } from '../data/site';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = lang === 'tr'
+  ? { title: 'Sitede ara', ph: 'Ölçüt, yönerge, duyuru, sayfa…', close: 'Kapat', hint: 'Aramak için en az 2 harf yazın.', none: 'Sonuç bulunamadı.', one: 'sonuç', unavailable: 'Arama şu anda kullanılamıyor.', more: 'Daha fazla göster', kbd: 'Aç/kapat' }
+  : { title: 'Search the site', ph: 'Standards, guidelines, news, pages…', close: 'Close', hint: 'Type at least 2 letters.', none: 'No results found.', one: 'results', unavailable: 'Search is unavailable right now.', more: 'Show more', kbd: 'Toggle' };
+---
+<dialog id="searchDlg" class="sdlg" aria-labelledby="sdlg-title" data-t={JSON.stringify(t)}>
+  <div class="sdlg-in">
+    <div class="sdlg-head">
+      <h2 id="sdlg-title" class="sr-only">{t.title}</h2>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="sdlg-q" type="search" placeholder={t.ph} aria-label={t.title} autocomplete="off" spellcheck="false" aria-controls="sdlg-results" />
+      <button type="button" class="sdlg-close" id="searchClose">{t.close}<kbd>Esc</kbd></button>
+    </div>
+    <p class="sdlg-status" id="sdlg-status" role="status" aria-live="polite">{t.hint}</p>
+    <ol class="sdlg-results" id="sdlg-results"></ol>
+    <button type="button" class="sdlg-more" id="sdlg-more" hidden>{t.more}</button>
+    <p class="sdlg-foot"><kbd>Ctrl</kbd> <kbd>K</kbd> {t.kbd}</p>
+  </div>
+</dialog>
+
+<script>
+  type PFResult = { id: string; data: () => Promise<{ url: string; excerpt: string; meta: { title?: string; section?: string } }> };
+  type PF = { init: () => Promise<void>; debouncedSearch: (q: string, o?: object, ms?: number) => Promise<{ results: PFResult[] } | null> };
+
+  const dlg = document.getElementById('searchDlg') as HTMLDialogElement;
+  const t = JSON.parse(dlg.dataset.t!);
+  const q = document.getElementById('sdlg-q') as HTMLInputElement;
+  const list = document.getElementById('sdlg-results')!;
+  const status = document.getElementById('sdlg-status')!;
+  const more = document.getElementById('sdlg-more') as HTMLButtonElement;
+  const PAGE = 8;
+
+  let pf: PF | null = null;
+  let results: PFResult[] = [];
+  let shown = 0;
+  let lastFocus: Element | null = null;
+
+  async function load(): Promise<PF | null> {
+    if (pf) return pf;
+    try {
+      const url = '/pagefind/pagefind.js';
+      pf = (await import(/* @vite-ignore */ url)) as PF;
+      await pf.init();
+    } catch {
+      pf = null;
+    }
+    return pf;
+  }
+
+  function open() {
+    if (dlg.open) return;
+    lastFocus = document.activeElement;
+    dlg.showModal();
+    q.focus();
+    q.select();
+    load(); // indeksi arka planda hazırla
+  }
+  function close() { dlg.close(); }
+  dlg.addEventListener('close', () => (lastFocus as HTMLElement | null)?.focus?.());
+
+  document.getElementById('searchOpen')?.addEventListener('click', open);
+  document.getElementById('searchClose')!.addEventListener('click', close);
+  // Pencere dışına tıklayınca kapan
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); dlg.open ? close() : open(); }
+    else if (e.key === '/' && !dlg.open && !(e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) { e.preventDefault(); open(); }
+  });
+
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  // Pagefind özetleri yalnızca <mark> içerir; yine de onun dışındaki tüm etiketleri kaçışla
+  const safeExcerpt = (s: string) => esc(s).replace(/&lt;mark&gt;/g, '<mark>').replace(/&lt;\/mark&gt;/g, '</mark>');
+
+  async function renderMore() {
+    const slice = results.slice(shown, shown + PAGE);
+    const datas = await Promise.all(slice.map((r) => r.data()));
+    for (const d of datas) {
+      const li = document.createElement('li');
+      const url = d.url.replace(/\/index\.html$/, '/');
+      li.innerHTML = `<a href="${esc(url)}">
+        <span class="sec">${esc(d.meta.section || '')}</span>
+        <strong>${esc(d.meta.title || url)}</strong>
+        <span class="ex">${safeExcerpt(d.excerpt)}</span></a>`;
+      list.append(li);
+    }
+    shown += slice.length;
+    more.hidden = shown >= results.length;
+  }
+
+  let seq = 0;
+  q.addEventListener('input', async () => {
+    const term = q.value.trim();
+    const my = ++seq;
+    if (term.length < 2) { list.innerHTML = ''; more.hidden = true; status.textContent = t.hint; return; }
+    const api = await load();
+    if (!api) { status.textContent = t.unavailable; return; }
+    const res = await api.debouncedSearch(term, {}, 200);
+    if (res === null || my !== seq) return; // daha yeni bir arama başladı
+    results = res.results;
+    shown = 0;
+    list.innerHTML = '';
+    status.textContent = results.length ? `${results.length} ${t.one}` : t.none;
+    if (results.length) await renderMore();
+  });
+  more.addEventListener('click', renderMore);
+
+  // Sonuç listesinde ok tuşlarıyla gezinme
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const links = [...list.querySelectorAll('a')];
+    if (!links.length) return;
+    const i = links.indexOf(document.activeElement as HTMLAnchorElement);
+    e.preventDefault();
+    if (e.key === 'ArrowDown') links[Math.min(i + 1, links.length - 1)].focus();
+    else if (i <= 0) q.focus();
+    else links[i - 1].focus();
+  });
+</script>
+
+<style>
+  .sdlg { width: min(680px, calc(100% - 2rem)); max-height: min(80vh, 720px); margin: 10vh auto auto; padding: 0; border: 0; border-radius: 16px; background: #fff; color: var(--text); box-shadow: 0 30px 80px -20px rgba(11,26,46,.55); overflow: hidden; }
+  .sdlg::backdrop { background: rgba(11, 26, 46, .55); backdrop-filter: blur(3px); }
+  .sdlg[open] { animation: pop .16s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+  .sdlg-in { display: flex; flex-direction: column; max-height: inherit; }
+  .sdlg-head { display: flex; align-items: center; gap: .75rem; padding: .9rem 1.1rem; border-bottom: 1px solid var(--line); color: var(--muted); }
+  .sdlg-head input { flex: 1; min-width: 0; border: 0; outline: none; font: 400 1.1rem var(--sans); color: var(--text); background: none; padding: .35rem 0; }
+  .sdlg-head input::-webkit-search-cancel-button { display: none; }
+  .sdlg-close { display: inline-flex; gap: .4rem; align-items: center; border: 0; background: none; color: var(--muted); font: 500 .85rem var(--sans); cursor: pointer; }
+  kbd { font: 600 .72rem var(--sans); padding: .15rem .4rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--paper); color: var(--muted); }
+  .sdlg-status { margin: 0; padding: .7rem 1.1rem 0; font-size: .85rem; color: var(--muted); }
+  .sdlg-results { list-style: none; margin: 0; padding: .5rem; overflow-y: auto; }
+  .sdlg-results :global(a) { display: grid; gap: .2rem; padding: .8rem .9rem; border-radius: 10px; text-decoration: none; color: var(--text); }
+  .sdlg-results :global(a:hover), .sdlg-results :global(a:focus-visible) { background: var(--navy-100); outline: none; }
+  .sdlg-results :global(.sec) { font: 600 .7rem var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--brass-dark); }
+  .sdlg-results :global(strong) { font: 600 1.02rem/1.3 var(--serif); color: var(--navy-900); }
+  .sdlg-results :global(.ex) { font-size: .88rem; color: var(--muted); line-height: 1.5; }
+  .sdlg-results :global(mark) { background: #f3e3c2; color: inherit; padding: 0 .1em; border-radius: 3px; }
+  .sdlg-more { margin: 0 1rem .75rem; padding: .6rem; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font: 600 .88rem var(--sans); color: var(--navy-800); cursor: pointer; }
+  .sdlg-foot { margin: 0; padding: .6rem 1.1rem; border-top: 1px solid var(--line); font-size: .78rem; color: var(--muted); background: var(--paper); }
+  @media (max-width: 640px) { .sdlg { margin-top: 1rem; max-height: calc(100vh - 2rem); } .sdlg-foot { display: none; } }
+</style>

@@ -1,0 +1,44 @@
+---
+// Tek form alanı. name değerleri public/api/lib/bootstrap.php içindeki form_types() ile aynı olmalı.
+interface Props {
+  name: string;
+  label: string;
+  type?: 'text' | 'email' | 'tel' | 'file' | 'textarea' | 'select' | 'radio';
+  required?: boolean;
+  options?: string[];
+  hint?: string;
+  autocomplete?: string;
+  maxlength?: number;
+  rows?: number;
+  value?: string;
+  accept?: string;
+}
+const { name, label, type = 'text', required = false, options = [], hint, autocomplete, maxlength, rows = 5, value, accept } = Astro.props;
+const id = `f-${name}-${Math.random().toString(36).slice(2, 7)}`;
+const hintId = hint ? `${id}-hint` : undefined;
+const req = { required, 'aria-describedby': hintId };
+---
+{type === 'radio' ? (
+  <fieldset class="field">
+    <legend>{label}{required && <span class="star" aria-hidden="true">*</span>}</legend>
+    <div class="radios">
+      {options.map((o, i) => <label><input type="radio" name={name} value={o} required={required} checked={value ? value === o : undefined} />{o}</label>)}
+    </div>
+    {hint && <p class="hint" id={hintId}>{hint}</p>}
+  </fieldset>
+) : (
+  <div class="field">
+    <label for={id}>{label}{required ? <span class="star" aria-hidden="true">*</span> : <span class="opt"> (isteğe bağlı)</span>}</label>
+    {type === 'textarea' ? (
+      <textarea id={id} name={name} rows={rows} maxlength={maxlength} {...req}>{value}</textarea>
+    ) : type === 'select' ? (
+      <select id={id} name={name} {...req}>
+        <option value="">Seçiniz</option>
+        {options.map((o) => <option selected={value === o}>{o}</option>)}
+      </select>
+    ) : (
+      <input id={id} name={name} type={type} autocomplete={autocomplete} maxlength={maxlength} value={value} accept={accept} {...req} />
+    )}
+    {hint && <p class="hint" id={hintId}>{hint}</p>}
+  </div>
+)}

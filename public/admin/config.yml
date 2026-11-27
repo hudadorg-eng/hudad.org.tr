@@ -1,0 +1,226 @@
+# HUDAD Yönetim Paneli (Decap CMS) yapılandırması
+# Alanlar src/content.config.ts şemalarıyla uyumlu olmalıdır.
+
+backend:
+  name: github
+  repo: DERNEK-GITHUB-HESABI/hudad-web   # TODO: derneğin GitHub deposu
+  branch: main
+  base_url: https://hudad-cms-oauth.example.workers.dev   # TODO: OAuth aracı (README'ye bakın)
+  commit_messages:
+    create: '{{collection}}: "{{slug}}" eklendi'
+    update: '{{collection}}: "{{slug}}" güncellendi'
+    delete: '{{collection}}: "{{slug}}" silindi'
+    uploadMedia: 'Dosya yüklendi: {{path}}'
+    deleteMedia: 'Dosya silindi: {{path}}'
+
+# Yerelde "npm run cms" çalışırken GitHub yerine doğrudan diske yazar
+local_backend: true
+
+locale: tr
+site_url: https://hudad.org.tr
+display_url: https://hudad.org.tr
+logo_url: /favicon.svg
+
+media_folder: public/uploads
+public_folder: /uploads
+
+slug:
+  encoding: ascii
+  clean_accents: true
+  sanitize_replacement: "-"
+
+i18n:
+  structure: multiple_folders
+  locales: [tr, en]
+  default_locale: tr
+
+collections:
+  # ---------------------------------------------------------------- Duyurular
+  - name: duyurular
+    label: Duyurular ve Haberler
+    label_singular: Duyuru
+    description: Ana sayfada ve Duyurular sayfasında görünür. İngilizce sürüm isteğe bağlıdır.
+    folder: src/content/duyurular
+    create: true
+    i18n: true
+    slug: "{{slug}}"
+    summary: "{{date}} — {{title}}"
+    sortable_fields: [date, title]
+    fields:
+      - { name: title, label: Başlık, widget: string, i18n: true }
+      - { name: date, label: Tarih, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false, i18n: duplicate }
+      - name: tag
+        label: Etiket
+        widget: select
+        i18n: duplicate
+        default: Duyuru
+        options: [Duyuru, Başvuru, Çağrı, Toplantı, Eğitim, Belge, Karar, Haber]
+      - { name: excerpt, label: Kısa özet, widget: text, hint: "Listede ve ana sayfada görünür (1–2 cümle).", i18n: true }
+      - { name: featured, label: Ana sayfada öne çıkar, widget: boolean, default: false, required: false, i18n: duplicate }
+      - { name: image, label: Görsel, widget: image, required: false, i18n: duplicate }
+      - { name: body, label: Metin, widget: markdown, i18n: true }
+
+  # ---------------------------------------------------------------- Etkinlikler
+  - name: etkinlikler
+    label: Etkinlikler ve Takvim
+    label_singular: Etkinlik
+    description: Ana sayfadaki "Yaklaşan Tarihler" kutusunda tarihi geçmemiş ilk 4 kayıt gösterilir.
+    folder: src/content/etkinlikler
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    summary: "{{date}} — {{title}}"
+    sortable_fields: [date, title]
+    fields:
+      - { name: title, label: Başlık, widget: string }
+      - { name: date, label: Tarih, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false }
+      - { name: place, label: Yer, widget: string, hint: "Örn. Ankara, Zoom", required: false }
+      - name: type
+        label: Tür
+        widget: select
+        default: diger
+        options:
+          - { label: Bilgilendirme toplantısı, value: bilgilendirme }
+          - { label: Değerlendirici eğitimi, value: egitim }
+          - { label: Çalıştay / sempozyum / konferans, value: calistay }
+          - { label: Başvuru takvimi tarihi, value: takvim }
+          - { label: Diğer, value: diger }
+      - { name: kayit, label: Siteden kayıt alınsın, widget: boolean, default: false, required: false, hint: "Açıksa etkinlik, Etkinlik Kaydı formundaki listede görünür." }
+      - { name: link, label: Dış bağlantı (toplantı / bilgi sayfası), widget: string, required: false }
+      - { name: body, label: Açıklama, widget: markdown, required: false }
+
+  # ---------------------------------------------------------------- Belgeler
+  - name: belgeler
+    label: Ölçütler ve Belgeler
+    label_singular: Belge
+    description: >-
+      Yeni sürüm yayımlarken eski kaydı SİLMEYİN: "Güncel sürüm" kutusunu kapatıp
+      yürürlükten kalkış tarihini girin. Eski sürüm sitede otomatik olarak Arşiv bölümüne taşınır.
+    folder: src/content/belgeler
+    create: true
+    slug: "{{slug}}-v{{fields.version}}"
+    summary: "{{title}} — sürüm {{version}}"
+    sortable_fields: [title, approved, effective]
+    view_groups:
+      - { label: Kategori, field: category }
+    fields:
+      - { name: title, label: Belge adı, widget: string }
+      - name: category
+        label: Kategori
+        widget: select
+        options:
+          - { label: Akreditasyon Ölçütleri, value: olcutler }
+          - { label: Ölçütler Rehberi ve Değerlendirme Anahtarı, value: rehber }
+          - { label: Yönetmelik ve Yönergeler, value: yonergeler }
+          - { label: Kılavuzlar, value: kilavuzlar }
+          - { label: Formlar ve Şablonlar, value: formlar }
+      - { name: version, label: Sürüm no, widget: string, hint: "Örn. 1.0, 1.1, 2.0" }
+      - { name: approved, label: Yönetim Kurulu onay tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false }
+      - { name: effective, label: Yürürlük tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false }
+      - { name: file, label: Dosya (PDF / DOCX), widget: file, required: false }
+      - { name: current, label: Güncel sürüm, widget: boolean, default: true }
+      - { name: repealed, label: Yürürlükten kalkış tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false, required: false, hint: "Yalnızca güncel olmayan sürümler için" }
+
+  # ---------------------------------------------------------------- Akredite programlar
+  - name: programlar
+    label: Akredite Programlar
+    label_singular: Program
+    folder: src/content/programlar
+    create: true
+    slug: "{{fields.university}}"
+    identifier_field: university
+    summary: "{{university}} — {{decision}}"
+    sortable_fields: [university, decision]
+    fields:
+      - { name: university, label: Üniversite, widget: string }
+      - { name: faculty, label: Fakülte, widget: string, default: Hukuk Fakültesi }
+      - { name: city, label: Şehir, widget: string }
+      - { name: decision, label: Akreditasyon karar tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false }
+      - { name: years, label: Akreditasyon süresi (yıl), widget: number, value_type: int, min: 1, max: 10, default: 5 }
+      - { name: report, label: Değerlendirme raporu (PDF), widget: file, required: false }
+      - { name: sample, label: "Örnek kayıt (sayfada 'örnek veri' uyarısı gösterir)", widget: boolean, default: false, required: false }
+
+  # ---------------------------------------------------------------- Sayfalar
+  - name: sayfalar
+    label: Sayfalar
+    label_singular: Sayfa
+    description: >-
+      Menüdeki sayfaların (Tüzük, Kalite Politikası, Üyelik Koşulları vb.) metinleri.
+      İçeriği girilmeyen sayfalar sitede "hazırlanıyor" notuyla görünür.
+    folder: src/content/sayfalar
+    create: true
+    i18n: true
+    slug: "{{slug}}"
+    summary: "{{title}}  ·  {{path}}"
+    fields:
+      - { name: title, label: Sayfa başlığı, widget: string, i18n: true }
+      - name: path
+        label: Menüdeki yeri
+        widget: select
+        i18n: duplicate
+        options:
+          - { label: "Hakkımızda ve Tarihçe", value: "/kurumsal/hakkimizda" }
+          - { label: "Misyon, Vizyon ve Amaçlar", value: "/kurumsal/misyon-vizyon" }
+          - { label: "Tüzük", value: "/kurumsal/tuzuk" }
+          - { label: "Organizasyon Şeması", value: "/kurumsal/organizasyon-semasi" }
+          - { label: "Yönetim ve Denetim Kurulu", value: "/kurumsal/kurullar" }
+          - { label: "Hukuk Akreditasyon Kurulu (HAK)", value: "/kurumsal/hak" }
+          - { label: "Komiteler", value: "/kurumsal/komiteler" }
+          - { label: "Kalite Politikası", value: "/kurumsal/kalite-politikasi" }
+          - { label: "Etik, Tarafsızlık ve Çıkar Çatışması", value: "/kurumsal/etik-ilkeler" }
+          - { label: "Stratejik Plan", value: "/kurumsal/stratejik-plan" }
+          - { label: "Faaliyet Raporları", value: "/kurumsal/faaliyet-raporlari" }
+          - { label: "YÖKAK Dış Değerlendirme ve Yetkilendirme", value: "/kurumsal/yokak-yetkilendirme" }
+          - { label: "Uluslararası Üyelikler ve İş Birlikleri", value: "/kurumsal/uluslararasi" }
+          - { label: "Kurumsal Kimlik ve Logo", value: "/kurumsal/kurumsal-kimlik" }
+          - { label: "Akreditasyon Neden Önemli?", value: "/akreditasyon/neden-akreditasyon" }
+          - { label: "Başvuru, Niyet Mektubu ve Takvim", value: "/akreditasyon/basvuru" }
+          - { label: "Akreditasyon Ücretleri", value: "/akreditasyon/ucretler" }
+          - { label: "Değerlendirme Raporları ve Kararlar", value: "/akreditasyon/raporlar" }
+          - { label: "İtiraz ve Şikâyet Usulü", value: "/akreditasyon/itiraz-sikayet" }
+          - { label: "Tematik Analiz Raporları", value: "/akreditasyon/tematik-analiz" }
+          - { label: "Değerlendirici Çağrısı", value: "/degerlendiriciler/cagri" }
+          - { label: "Değerlendirici Başvuru Formu (form üstündeki açıklama)", value: "/degerlendiriciler/basvuru" }
+          - { label: "Eğitimler ve Yetkinlik Sınavı", value: "/degerlendiriciler/egitimler" }
+          - { label: "Öğrenci Değerlendirici", value: "/degerlendiriciler/ogrenci" }
+          - { label: "Değerlendirici Listesi", value: "/degerlendiriciler/liste" }
+          - { label: "Etkinlik Takvimi", value: "/etkinlikler/takvim" }
+          - { label: "Etkinlik Kaydı (form üstündeki açıklama)", value: "/etkinlikler/kayit" }
+          - { label: "Bilgilendirme Toplantıları", value: "/etkinlikler/bilgilendirme" }
+          - { label: "Değerlendirici Eğitimleri", value: "/etkinlikler/degerlendirici-egitimleri" }
+          - { label: "Çalıştay, Sempozyum, Konferans", value: "/etkinlikler/calistaylar" }
+          - { label: "Fotoğraf Albümü", value: "/etkinlikler/fotograflar" }
+          - { label: "Üyelik Koşulları ve Usul", value: "/uyelik/kosullar" }
+          - { label: "Üyelik Başvuru Formu (form üstündeki açıklama)", value: "/uyelik/basvuru" }
+          - { label: "Aidat Bilgileri", value: "/uyelik/aidat" }
+          - { label: "Üye Listesi", value: "/uyelik/uyeler" }
+          - { label: "Yayınlar", value: "/yayinlar" }
+          - { label: "Bağlantılar", value: "/baglantilar" }
+          - { label: "KVKK Aydınlatma Metni", value: "/kvkk" }
+          - { label: "Çerez Politikası", value: "/cerez-politikasi" }
+          - { label: "Gizlilik Politikası", value: "/gizlilik" }
+      - { name: lead, label: Giriş cümlesi, widget: text, required: false, i18n: true }
+      - { name: body, label: Metin, widget: markdown, i18n: true }
+
+  # ---------------------------------------------------------------- Ayarlar
+  - name: ayarlar
+    label: Site Ayarları
+    files:
+      - name: genel
+        label: Kurum bilgileri ve Başkanın mesajı
+        file: src/data/ayarlar.json
+        fields:
+          - { name: short, label: Kısa ad, widget: string }
+          - { name: name_tr, label: Tam ad (TR), widget: string }
+          - { name: name_en, label: Tam ad (EN), widget: string }
+          - { name: address, label: Adres, widget: string }
+          - { name: email, label: Genel e-posta, widget: string }
+          - { name: email_accreditation, label: Akreditasyon e-postası, widget: string }
+          - { name: phone, label: Telefon, widget: string }
+          - { name: yokak_status_tr, label: "Üst çubuk: YÖKAK durumu (TR)", widget: string }
+          - { name: yokak_status_en, label: "Üst çubuk: YÖKAK durumu (EN)", widget: string }
+          - { name: president_name, label: Başkanın adı, widget: string }
+          - { name: president_title_tr, label: Başkanın unvanı (TR), widget: string }
+          - { name: president_title_en, label: Başkanın unvanı (EN), widget: string }
+          - { name: president_photo, label: Başkanın fotoğrafı, widget: image, required: false }
+          - { name: president_quote_tr, label: Başkanın mesajı (TR), widget: text }
+          - { name: president_quote_en, label: Başkanın mesajı (EN), widget: text }

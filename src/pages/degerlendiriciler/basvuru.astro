@@ -1,0 +1,33 @@
+---
+import FormPage from '../../components/FormPage.astro';
+import FormShell from '../../components/FormShell.astro';
+import Field from '../../components/Field.astro';
+---
+<FormPage title="Değerlendirici Başvuru Formu" path="/degerlendiriciler/basvuru" group="Değerlendiriciler"
+  lead="Hukuk lisans programlarının değerlendirilmesinde görev almak üzere değerlendirici havuzumuza katılın.">
+  <FormShell type="degerlendirici" submitLabel="Başvuruyu gönder">
+    <Field name="role" label="Başvuru türü" type="radio" required options={['Öğretim üyesi', 'Hukuk uygulamacısı', 'Öğrenci']} />
+    <div class="row">
+      <Field name="name" label="Ad Soyad" required autocomplete="name" maxlength={120} />
+      <Field name="title" label="Unvan" maxlength={80} hint="Örn. Prof. Dr., Av., Hâkim, 3. sınıf öğrencisi" />
+    </div>
+    <Field name="institution" label="Kurum" required autocomplete="organization" maxlength={200} hint="Üniversite / fakülte, baro, kurum ya da öğrenim görülen fakülte" />
+    <div class="row">
+      <Field name="email" label="E-posta" type="email" required autocomplete="email" maxlength={160} />
+      <Field name="phone" label="Telefon" type="tel" autocomplete="tel" maxlength={30} />
+    </div>
+    <Field name="expertise" label="Uzmanlık alanı" required maxlength={300} hint="Örn. Medeni hukuk, ceza hukuku, hukuk eğitimi" />
+    <Field name="experience" label="Kalite güvencesi / akreditasyon deneyimi" type="textarea" rows={5} maxlength={3000} />
+    <Field name="cv" label="Özgeçmiş (PDF, en fazla 5 MB)" type="file" accept="application/pdf,.pdf"
+      hint="Lütfen özgeçmişinize sağlık, din, dernek üyeliği gibi özel nitelikli kişisel veriler eklemeyin." />
+  </FormShell>
+
+  <div class="card" slot="aside">
+    <h2>Süreç</h2>
+    <ul>
+      <li>Başvurular Değerlendirici Seçim Komisyonunca incelenir.</li>
+      <li>Uygun bulunan adaylar değerlendirici eğitimine davet edilir.</li>
+      <li>Eğitimi ve yetkinlik sınavını tamamlayanlar değerlendirici havuzuna alınır.</li>
+    </ul>
+  </div>
+</FormPage>

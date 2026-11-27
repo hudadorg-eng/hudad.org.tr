@@ -1,0 +1,48 @@
+# Yönetim panelinden yapılan her kayıt main dalına commit olur;
+# bu iş akışı siteyi derleyip Türkiye'deki sunucuya SSH/rsync ile yükler.
+#
+# GitHub > Settings > Secrets and variables > Actions altında tanımlanacaklar:
+#   DEPLOY_HOST   sunucu adresi (ör. ssh.hosting-firmasi.com.tr)
+#   DEPLOY_USER   SSH kullanıcı adı
+#   DEPLOY_PATH   sitenin yayın klasörü (ör. /home/hudad/public_html/)
+#   DEPLOY_KEY    yalnızca bu iş için üretilmiş SSH özel anahtarı
+#   DEPLOY_KNOWN_HOSTS  `ssh-keyscan sunucu-adresi` çıktısı
+
+name: Yayınla
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Sunucuya yükle
+        env:
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          rsync -az --delete -e "ssh -i ~/.ssh/id_deploy" dist/ \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ secrets.DEPLOY_PATH }}"

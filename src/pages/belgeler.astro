@@ -1,0 +1,88 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { docCategories, fmtDate } from '../data/site';
+import { getCollection } from 'astro:content';
+const documents = (await getCollection('belgeler')).map((e) => e.data).sort((a, b) => a.title.localeCompare(b.title, 'tr'));
+const current = documents.filter((d) => d.current);
+const archive = documents.filter((d) => !d.current).sort((a, b) => (b.repealed ?? '').localeCompare(a.repealed ?? ''));
+const ext = (f?: string) => (f?.split('.').pop() ?? 'pdf').toUpperCase();
+---
+<Base title="Ölçütler ve Belgeler" description="HUDAD akreditasyon ölçütleri, yönergeler, kılavuzlar, formlar ve arşiv.">
+  <PageHead title="Ölçütler ve Belgeler" lead="Yönetim Kurulunca onaylanmış güncel sürümler; her belgede sürüm, onay ve yürürlük tarihi yer alır." crumbs={[{ label: 'Ölçütler ve Belgeler' }]} />
+  <section class="section">
+    <div class="wrap layout">
+      <nav class="toc" data-pagefind-ignore aria-label="Belge kategorileri">
+        <p class="toc-h">Kategoriler</p>
+        <ul>
+          {docCategories.map((c) => <li><a href={`#${c.id}`}>{c.tr}<span>{current.filter((d) => d.category === c.id).length}</span></a></li>)}
+          <li><a href="#arsiv">Arşiv<span>{archive.length}</span></a></li>
+        </ul>
+      </nav>
+      <div>
+        {docCategories.map((c) => (
+          <section id={c.id} class="cat">
+            <h2>{c.tr}</h2>
+            <ul class="docs">
+              {current.filter((d) => d.category === c.id).map((d) => (
+                <li class="doc card">
+                  <span class:list={['ft', ext(d.file).toLowerCase()]}>{ext(d.file)}</span>
+                  <div class="doc-body">
+                    <h3>{d.title}</h3>
+                    <dl>
+                      <div><dt>Sürüm:</dt> <dd>{d.version}</dd></div> <div><dt>YK onayı:</dt> <dd>{fmtDate(d.approved)}</dd></div> <div><dt>Yürürlük:</dt> <dd>{fmtDate(d.effective)}</dd></div>
+                    </dl>
+                  </div>
+                  {d.file ? (
+                    <a class="dl" data-pagefind-ignore href={d.file} download aria-label={`${d.title} sürüm ${d.version} indir (${ext(d.file)})`}>
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      <span>İndir</span>
+                    </a>
+                  ) : <span class="soon" data-pagefind-ignore>Dosya yakında</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <section id="arsiv" class="cat">
+          <h2>Arşiv</h2>
+          <p class="muted">Yürürlükten kalkan sürümler silinmez; karşılaştırma ve izlenebilirlik için burada saklanır.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Belge</th><th>Sürüm</th><th>Yürürlük</th><th>Yürürlükten kalkış</th><th><span class="sr-only">Dosya</span></th></tr></thead>
+              <tbody>{archive.map((d) => <tr><td>{d.title}</td><td>{d.version}</td><td>{fmtDate(d.effective)}</td><td>{d.repealed ? fmtDate(d.repealed) : '—'}</td><td>{d.file ? <a href={d.file} download>{ext(d.file)}</a> : '—'}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .layout { display: grid; grid-template-columns: 260px 1fr; gap: 3rem; align-items: start; }
+  .layout > * { min-width: 0; }
+  .toc { position: sticky; top: 100px; }
+  .toc-h { font: 600 .78rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--brass-dark); }
+  .toc ul { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }
+  .toc a { display: flex; justify-content: space-between; gap: .5rem; padding: .5rem .9rem; text-decoration: none; color: var(--text); font-size: .92rem; margin-left: -2px; border-left: 2px solid transparent; }
+  .toc a:hover { border-color: var(--brass); color: var(--navy-800); }
+  .toc span { color: var(--muted); font-size: .8rem; }
+  .cat { margin-top: 2.5rem; }
+  .cat h2 { font-size: 1.5rem; }
+  .docs { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+  .doc { display: flex; align-items: center; gap: 1.1rem; padding: 1rem 1.25rem; box-shadow: none; transition: border-color .2s; }
+  .doc:hover { border-color: var(--brass); }
+  .ft { flex-shrink: 0; width: 48px; height: 56px; border-radius: 6px 14px 6px 6px; display: grid; place-items: center; font: 700 .7rem var(--sans); letter-spacing: .05em; color: #fff; background: #9b2c2c; }
+  .ft.docx { background: #2b579a; }
+  .doc-body { flex: 1; min-width: 0; }
+  .doc h3 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+  dl { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0; font-size: .83rem; color: var(--muted); }
+  dl div { display: flex; gap: .35rem; }
+  dt { font-weight: 600; } dd { margin: 0; }
+  .dl { display: flex; align-items: center; gap: .4rem; padding: .55rem .85rem; border-radius: 999px; background: var(--navy-100); text-decoration: none; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+  .dl:hover { background: var(--navy-800); color: #fff; }
+  .muted { color: var(--muted); }
+  .soon { font-size: .82rem; color: var(--muted); white-space: nowrap; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .toc { position: static; } }
+  @media (max-width: 520px) { .doc { flex-wrap: wrap; } .dl { margin-left: auto; } }
+</style>

@@ -1,0 +1,45 @@
+---
+// Başvuru formu sayfaları: üstte (varsa) panelden girilen açıklama metni, yanda bilgi kutusu, ortada form
+import Base from '../layouts/Base.astro';
+import PageHead from './PageHead.astro';
+import { render } from 'astro:content';
+import { getSayfa } from '../lib/content';
+
+interface Props { title: string; path: string; group: string; lead: string }
+const { title, path, group, lead } = Astro.props;
+const entry = await getSayfa(path, 'tr');
+const Intro = entry ? (await render(entry)).Content : null;
+---
+<Base title={entry?.data.title || title} description={entry?.data.lead || lead}>
+  <PageHead title={entry?.data.title || title} lead={entry?.data.lead || lead} crumbs={[{ label: group }, { label: title }]} />
+  <section class="section">
+    <div class="wrap fp">
+      <div>
+        {Intro && <div class="prose intro"><Intro /></div>}
+        <div class="card box"><slot /></div>
+      </div>
+      <aside class="side" data-pagefind-ignore>
+        <slot name="aside" />
+        <div class="card note">
+          <h2>Kişisel verileriniz</h2>
+          <p>Bu formdaki bilgiler yalnızca başvurunuzun değerlendirilmesi için kullanılır, sunucularımızda Türkiye’de saklanır ve saklama süresi sonunda silinir.</p>
+          <a href="/kvkk">KVKK Aydınlatma Metni →</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</Base>
+<style>
+  .fp { display: grid; grid-template-columns: 1fr 320px; gap: 2rem; align-items: start; }
+  .fp > * { min-width: 0; }
+  .intro { margin-bottom: 1.5rem; }
+  .box { padding: 2rem; }
+  .side { display: grid; gap: 1rem; position: sticky; top: 100px; }
+  .side :global(.card) { padding: 1.5rem; box-shadow: none; }
+  .side :global(h2) { font-size: 1.1rem; margin-bottom: .5rem; }
+  .side :global(p), .side :global(li) { font-size: .92rem; color: var(--muted); }
+  .side :global(ul) { padding-left: 1.1rem; margin: 0; }
+  .note { background: #fbf6ec; }
+  .note a { font-weight: 600; font-size: .92rem; text-decoration: none; }
+  @media (max-width: 960px) { .fp { grid-template-columns: 1fr; } .side { position: static; } }
+</style>

@@ -1,0 +1,260 @@
+---
+// Ana sayfa içeriği — TR ve EN aynı bileşeni kullanır.
+import { processSteps, fmtDate, settings, type Lang } from '../data/site';
+import { getDuyurular, getUpcomingEvents, splitId } from '../lib/content';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
+const href = (h: string) => (lang === 'en' ? '/en' + h : h);
+
+const all = await getDuyurular(lang);
+const featured = all.find((a) => a.data.featured) ?? all[0];
+const announcements = featured ? [featured, ...all.filter((a) => a !== featured)].slice(0, 4) : [];
+const events = await getUpcomingEvents(4);
+const p = settings;
+
+const quick = [
+  { t: L('Ölçütler', 'Standards'), d: L('Hukuk lisans programı akreditasyon ölçütleri ve rehberi', 'Accreditation standards and guidance for LL.B. programmes'), h: '/belgeler', icon: 'M4 4h12l4 4v12H4z M8 12h8 M8 16h6' },
+  { t: L('Başvuru', 'Apply'), d: L('Niyet mektubu, takvim ve başvuru koşulları', 'Letter of intent, calendar and eligibility'), h: '/akreditasyon/basvuru', icon: 'M5 12l4 4L19 6' },
+  { t: L('Akredite Programlar', 'Accredited Programmes'), d: L('Kararlar, süreler ve değerlendirme raporları', 'Decisions, terms and evaluation reports'), h: '/akreditasyon/akredite-programlar', icon: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M9 12l2 2 4-4' },
+  { t: L('Değerlendirici Ol', 'Become an Evaluator'), d: L('Değerlendirici havuzuna katılım çağrısı', 'Join our pool of trained evaluators'), h: '/degerlendiriciler/cagri', icon: 'M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-4 4-6 8-6s8 2 8 6' },
+];
+---
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow light">{L('Hukuk Eğitiminde Kalite Güvencesi', 'Quality Assurance in Legal Education')}</p>
+      <h1>{L('Hukuk eğitiminde kalitenin', 'The independent guarantee of')} <em>{L('bağımsız güvencesi', 'quality in legal education')}</em></h1>
+      <p class="hero-lead">{L(
+        'HUDAD, hukuk lisans programlarını ulusal ve uluslararası ölçütlere göre değerlendirir; şeffaf, tarafsız ve paydaş katılımına dayalı bir akreditasyon süreci yürütür.',
+        'HUDAD evaluates law degree programmes against national and international standards through a transparent, impartial and participatory accreditation process.'
+      )}</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href={href('/akreditasyon/surec')}>{L('Akreditasyon Süreci', 'Accreditation Process')} <span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href={href('/belgeler')}>{L('Ölçütleri İnceleyin', 'View the Standards')}</a>
+      </div>
+    </div>
+
+    <aside class="cal card" aria-labelledby="cal-h">
+      <div class="cal-head">
+        <h2 id="cal-h">{L('Yaklaşan Tarihler', 'Upcoming Dates')}</h2>
+        <a href={href('/etkinlikler/takvim')}>{L('Takvim', 'Calendar')}</a>
+      </div>
+      <ol>
+        {events.map(({ id, data: e }) => {
+          const d = new Date(e.date + 'T12:00:00');
+          return (
+            <li>
+              <time datetime={e.date}>
+                <span class="d">{d.getDate()}</span>
+                <span class="m">{d.toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { month: 'short' })}</span>
+              </time>
+              <div><strong>{e.title}</strong><span>{e.place}{e.kayit && <> · <a class="reg" href={`${href('/etkinlikler/kayit')}?e=${encodeURIComponent(id)}`}>{L('Kayıt ol', 'Register')}</a></>}</span></div>
+            </li>
+          );
+        })}
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<section class="quick wrap" aria-label={L('Hızlı bağlantılar', 'Quick links')}>
+  {quick.map((q) => (
+    <a class="q card" href={href(q.h)}>
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d={q.icon} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      <h3>{q.t}</h3>
+      <p>{q.d}</p>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a>
+  ))}
+</section>
+
+<section class="yokak wrap">
+  <div class="yokak-in">
+    <div class="seal" aria-hidden="true">
+      <svg viewBox="0 0 80 80" width="72" height="72"><circle cx="40" cy="40" r="36" fill="none" stroke="#c4a067" stroke-width="2" stroke-dasharray="3 4"/><circle cx="40" cy="40" r="28" fill="#c4a06722"/><path d="M28 41l8 8 16-17" fill="none" stroke="#c4a067" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div>
+      <h2>{L('YÖKAK Yetkilendirme Süreci', 'YÖKAK Recognition')}</h2>
+      <p>{L(
+        'Derneğimiz, Yükseköğretim Kalite Kurulu (YÖKAK) tarafından ulusal akreditasyon kuruluşu olarak yetkilendirilmek üzere başvuru sürecini yürütmektedir. Sürecin her aşaması bu sayfada kamuoyuyla paylaşılacaktır.',
+        'HUDAD is applying to the Turkish Higher Education Quality Council (YÖKAK) for recognition as a national accreditation agency. Each stage will be published here.'
+      )}</p>
+    </div>
+    <a class="btn btn-dark" href={href('/kurumsal/yokak-yetkilendirme')}>{L('Ayrıntılar', 'Details')}</a>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">{L('Güncel', 'Latest')}</p>
+        <h2>{L('Duyurular ve Haberler', 'News & Announcements')}</h2>
+      </div>
+      <a href={href('/duyurular')} class="more">{L('Tüm duyurular', 'All news')} →</a>
+    </div>
+    <div class="news">
+      {announcements.map((a, i) => (
+        <article class:list={['n card', { feature: i === 0 }]}>
+          <div class="n-meta"><span class="tag">{a.data.tag}</span><time datetime={a.data.date}>{fmtDate(a.data.date, lang)}</time></div>
+          <h3><a href={`${splitId(a.id).lang === 'en' ? '/en' : ''}/duyurular/${splitId(a.id).slug}`}>{a.data.title}</a></h3>
+          <p>{a.data.excerpt}</p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<section class="section process">
+  <div class="wrap">
+    <p class="eyebrow light">{L('Nasıl işler?', 'How it works')}</p>
+    <h2>{L('Akreditasyon beş adımda', 'Accreditation in five steps')}</h2>
+    <ol class="steps">
+      {processSteps.map((s, i) => (
+        <li>
+          <span class="num">{String(i + 1).padStart(2, '0')}</span>
+          <h3>{s.t}</h3>
+          <p>{s.d}</p>
+        </li>
+      ))}
+    </ol>
+    <a class="btn btn-primary" href={href('/akreditasyon/surec')}>{L('Süreci ayrıntılı inceleyin', 'Explore the process')} →</a>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap msg">
+    <div class="portrait">{p.president_photo ? <img src={p.president_photo} alt={p.president_name} loading="lazy" /> : <span aria-hidden="true">{L('Fotoğraf', 'Photo')}</span>}</div>
+    <figure>
+      <p class="eyebrow">{L('Başkanın Mesajı', 'From the President')}</p>
+      <blockquote><p>“{lang === 'tr' ? p.president_quote_tr : p.president_quote_en}”</p></blockquote>
+      <figcaption><strong>{p.president_name}</strong><span>{lang === 'tr' ? p.president_title_tr : p.president_title_en}</span></figcaption>
+      <a href={href('/kurumsal/hakkimizda')} class="more">{L('Mesajın tamamı', 'Read the full message')} →</a>
+    </figure>
+  </div>
+</section>
+
+<section class="cta-band">
+  <div class="wrap cta-in">
+    <div>
+      <h2>{L('Programınızı akreditasyona hazırlayın', 'Prepare your programme for accreditation')}</h2>
+      <p>{L('Bilgilendirme toplantılarımıza katılın, ölçütleri ve özdeğerlendirme kılavuzunu inceleyin.', 'Join an information meeting and review the standards and self-evaluation handbook.')}</p>
+    </div>
+    <div class="cta-btns">
+      <a class="btn btn-primary" href={href('/etkinlikler/bilgilendirme')}>{L('Toplantıya kaydol', 'Register for a meeting')}</a>
+      <a class="btn btn-ghost" href={href('/iletisim')}>{L('Bize ulaşın', 'Contact us')}</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero { position: relative; background: var(--navy-900); color: #fff; padding: clamp(3.5rem, 2rem + 6vw, 7rem) 0 clamp(6rem, 4rem + 6vw, 9rem); overflow: hidden; isolation: isolate; }
+  .hero-bg { position: absolute; inset: 0; z-index: -1;
+    background:
+      radial-gradient(800px 420px at 85% 10%, rgba(196,160,103,.22), transparent 65%),
+      radial-gradient(700px 500px at 0% 100%, rgba(22,50,89,.9), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 1px, transparent 1px 88px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 88px);
+  }
+  .hero-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+  .eyebrow.light { color: var(--brass); }
+  .hero h1 { color: #fff; font-weight: 500; }
+  .hero h1 em { font-style: italic; color: var(--brass); }
+  .hero-lead { font-size: 1.15rem; color: #c9d3e2; max-width: 56ch; margin: 1.25rem 0 2rem; }
+  .hero-cta { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+  .cal { color: var(--text); padding: 1.5rem; border: 0; }
+  .cal-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: .9rem; margin-bottom: .5rem; }
+  .cal-head h2 { font-size: 1.2rem; margin: 0; }
+  .cal-head a { font-size: .85rem; font-weight: 600; }
+  .cal ol { list-style: none; margin: 0; padding: 0; }
+  .cal li { display: flex; gap: 1rem; align-items: center; padding: .8rem 0; border-bottom: 1px dashed var(--line); }
+  .cal li:last-child { border-bottom: 0; }
+  .cal time { flex-shrink: 0; width: 54px; height: 58px; border-radius: 10px; background: var(--navy-100); display: grid; place-content: center; text-align: center; color: var(--navy-800); }
+  .cal .d { font: 700 1.35rem/1 var(--serif); }
+  .cal .m { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+  .cal strong { display: block; font-size: .95rem; line-height: 1.35; }
+  .cal li span:not(.d):not(.m) { font-size: .82rem; color: var(--muted); }
+  .cal .reg { font-weight: 600; color: var(--brass-dark); }
+
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: -4.5rem; position: relative; z-index: 2; }
+  .q { position: relative; display: block; padding: 1.5rem 1.4rem 1.4rem; text-decoration: none; color: var(--text); transition: transform .2s, box-shadow .2s, border-color .2s; }
+  .q:hover { transform: translateY(-4px); border-color: var(--brass); color: var(--text); box-shadow: 0 20px 40px -20px rgba(11,26,46,.35); }
+  .q svg { color: var(--brass-dark); margin-bottom: 1rem; }
+  .q h3 { margin-bottom: .35rem; }
+  .q p { margin: 0; font-size: .9rem; color: var(--muted); padding-right: 1rem; }
+  .arrow { position: absolute; top: 1.4rem; right: 1.4rem; color: var(--brass-dark); transition: transform .2s; }
+  .q:hover .arrow { transform: translateX(4px); }
+
+  .yokak { margin-top: 3rem; }
+  .yokak-in { display: flex; align-items: center; gap: 1.75rem; padding: 1.75rem 2rem; border-radius: var(--radius); background: linear-gradient(110deg, #fff 0%, #fbf6ec 100%); border: 1px solid var(--line); }
+  .yokak h2 { font-size: 1.35rem; margin-bottom: .35rem; }
+  .yokak p { margin: 0; color: var(--muted); font-size: .97rem; }
+  .yokak .btn { flex-shrink: 0; }
+
+  .sec-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 2rem; }
+  .sec-head h2 { margin: 0; }
+  .more { font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .news { display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: auto auto; gap: 1rem; }
+  .n { padding: 1.5rem; display: flex; flex-direction: column; }
+  .n.feature { grid-row: span 2; background: var(--navy-800); border-color: var(--navy-800); color: #c9d3e2; justify-content: flex-end; min-height: 320px;
+    background-image: radial-gradient(400px 260px at 100% 0%, rgba(196,160,103,.25), transparent 70%); }
+  .n.feature h3 { font-size: 1.6rem; }
+  .n.feature h3 a { color: #fff; }
+  .n.feature .tag { background: var(--brass); color: var(--navy-900); }
+  .n.feature time { color: #a9b6c9; }
+  .n-meta { display: flex; align-items: center; gap: .75rem; margin-bottom: .9rem; font-size: .85rem; color: var(--muted); }
+  .n h3 a { text-decoration: none; color: var(--navy-900); }
+  .n h3 a:hover { color: var(--brass-dark); }
+  .n p { margin: 0; font-size: .93rem; }
+  .n:not(.feature) p { color: var(--muted); }
+  .news .n:nth-child(4) { grid-column: 2 / 4; }
+
+  .process { background: var(--navy-900); color: #c9d3e2; }
+  .process h2 { color: #fff; }
+  .steps { list-style: none; padding: 0; margin: 2.5rem 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; counter-reset: s; }
+  .steps li { position: relative; padding: 0 1.25rem 0 0; }
+  .steps li::before { content: ''; position: absolute; top: 22px; left: 52px; right: 0; height: 1px; background: linear-gradient(90deg, rgba(196,160,103,.6), rgba(196,160,103,.1)); }
+  .steps li:last-child::before { display: none; }
+  .num { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--brass); color: var(--brass); font: 600 .95rem/1 var(--sans); margin-bottom: 1.25rem; background: var(--navy-900); position: relative; }
+  .steps h3 { color: #fff; font-size: 1.15rem; }
+  .steps p { font-size: .92rem; margin: 0; }
+
+  .msg { display: grid; grid-template-columns: 300px 1fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  .portrait { aspect-ratio: 4/5; border-radius: var(--radius); background: linear-gradient(160deg, var(--navy-100), #d9e0ea); display: grid; place-items: center; color: var(--muted); font-size: .85rem; position: relative; }
+  .portrait img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius); }
+  .portrait::after { content: ''; position: absolute; inset: 14px -14px -14px 14px; border: 1.5px solid var(--brass); border-radius: var(--radius); z-index: -1; }
+  figure { margin: 0; }
+  blockquote { margin: 0 0 1.5rem; }
+  blockquote p { font: 400 clamp(1.3rem, 1rem + 1vw, 1.75rem)/1.45 var(--serif); color: var(--navy-900); font-style: italic; }
+  figcaption { display: grid; margin-bottom: 1.25rem; }
+  figcaption span { color: var(--muted); font-size: .92rem; }
+
+  .cta-band { background: linear-gradient(120deg, var(--navy-800), var(--navy-700)); color: #c9d3e2; padding: 3.5rem 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .cta-in { display: flex; justify-content: space-between; align-items: center; gap: 2rem; flex-wrap: wrap; }
+  .cta-band h2 { color: #fff; margin-bottom: .4rem; }
+  .cta-band p { margin: 0; }
+  .cta-btns { display: flex; gap: .75rem; flex-wrap: wrap; }
+
+  @media (max-width: 980px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .quick { grid-template-columns: repeat(2, 1fr); }
+    .steps { grid-template-columns: 1fr; gap: 1.5rem; }
+    .steps li { display: grid; grid-template-columns: 44px 1fr; column-gap: 1.25rem; padding: 0; }
+    .steps li::before { top: 52px; bottom: -1.5rem; left: 22px; right: auto; width: 1px; height: auto; background: rgba(196,160,103,.4); }
+    .num { grid-row: span 2; margin: 0; }
+    .news { grid-template-columns: 1fr 1fr; }
+    .n.feature { grid-column: 1 / -1; grid-row: auto; min-height: 240px; }
+    .news .n:nth-child(4) { grid-column: auto; }
+    .msg { grid-template-columns: 1fr; }
+    .portrait { max-width: 220px; }
+  }
+  @media (max-width: 640px) {
+    .quick { grid-template-columns: 1fr; margin-top: -3.5rem; }
+    .news { grid-template-columns: 1fr; }
+    .yokak-in { flex-direction: column; align-items: flex-start; padding: 1.5rem; }
+    .sec-head { flex-direction: column; align-items: flex-start; }
+  }
+</style>

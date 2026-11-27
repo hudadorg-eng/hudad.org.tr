@@ -1,0 +1,112 @@
+---
+// Tüm formlar için ortak kabuk: bot tuzağı, imzalı zaman damgası, KVKK onayı,
+// gönderim ve hata/başarı mesajları. Alanlar <slot /> ile verilir.
+import { org } from '../data/site';
+interface Props { type: string; submitLabel?: string; id?: string }
+const { type, submitLabel = 'Gönder', id } = Astro.props;
+---
+<form class="hform" method="post" action="/api/form.php" enctype="multipart/form-data" data-hform id={id}>
+  <input type="hidden" name="type" value={type} />
+  <input type="hidden" name="token" value="" />
+  <div class="hp" aria-hidden="true"><label>Bu alanı boş bırakın<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+
+  <slot />
+
+  <label class="check kvkk">
+    <input type="checkbox" name="kvkk" required />
+    <span><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>’ni okudum; bu formda paylaştığım kişisel verilerin başvurumun değerlendirilmesi ve yanıtlanması amacıyla işlenmesini kabul ediyorum.</span>
+  </label>
+
+  <div class="actions">
+    <button class="btn btn-dark" type="submit">{submitLabel}</button>
+    <p class="req"><span aria-hidden="true">*</span> zorunlu alan</p>
+  </div>
+  <div class="status" role="status" aria-live="polite" tabindex="-1"></div>
+  <noscript><p class="notice">Formu göndermek için tarayıcınızda JavaScript açık olmalıdır. Dilerseniz <a href={`mailto:${org.email}`}>{org.email}</a> adresine yazabilirsiniz.</p></noscript>
+</form>
+
+<script define:vars={{ fallbackEmail: org.email }}>
+  // define:vars kullanıldığı için bu betik satır içidir; her formda bir kez bağlanır
+  document.querySelectorAll('form[data-hform]:not([data-ready])').forEach((form) => {
+    form.dataset.ready = '1';
+    const status = form.querySelector('.status');
+    const btn = form.querySelector('button[type="submit"]');
+    const tokenInput = form.querySelector('input[name="token"]');
+
+    const show = (kind, html) => { status.className = 'status ' + kind; status.innerHTML = html; status.focus(); };
+    const unavailable = () => show('err', `Form şu anda kullanılamıyor. Lütfen <a href="mailto:${fallbackEmail}">${fallbackEmail}</a> adresine yazın.`);
+
+    const loadToken = () => fetch('/api/form.php?token', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => { tokenInput.value = j.token; })
+      .catch(() => { tokenInput.value = ''; });
+    loadToken();
+
+    const clearErrors = () => {
+      form.querySelectorAll('.ferr').forEach((e) => e.remove());
+      form.querySelectorAll('[aria-invalid]').forEach((e) => e.removeAttribute('aria-invalid'));
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearErrors();
+      if (!tokenInput.value) { await loadToken(); if (!tokenInput.value) return unavailable(); }
+      btn.disabled = true;
+      const label = btn.textContent;
+      btn.textContent = 'Gönderiliyor…';
+      try {
+        const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.ok) {
+          form.reset();
+          show('ok', `<strong>Gönderildi.</strong> ${j.message || 'Teşekkür ederiz.'}`);
+          loadToken();
+        } else {
+          for (const [name, msg] of Object.entries(j.fields || {})) {
+            const input = form.querySelector(`[name="${CSS.escape(name)}"]`);
+            if (!input) continue;
+            input.setAttribute('aria-invalid', 'true');
+            const p = document.createElement('p');
+            p.className = 'ferr'; p.id = `err-${name}`; p.textContent = msg;
+            input.setAttribute('aria-describedby', p.id);
+            input.closest('.field')?.append(p);
+          }
+          show('err', j.error || 'Gönderim başarısız oldu. Lütfen tekrar deneyin.');
+          if (res.status === 422 && !j.fields) loadToken();
+        }
+      } catch {
+        unavailable();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
+    });
+  });
+</script>
+
+<style is:global>
+  .hform .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .hform .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+  .hform .field label .opt { font-weight: 400; color: var(--muted); font-size: .85rem; }
+  .hform .field label .star { color: #9b2c2c; margin-left: .15rem; }
+  .hform .hint { font-size: .83rem; color: var(--muted); margin: 0; }
+  .hform [aria-invalid="true"] { border-color: #9b2c2c !important; }
+  .hform .ferr { margin: 0; color: #9b2c2c; font-size: .85rem; font-weight: 600; }
+  .hform .kvkk { margin-top: .5rem; }
+  .hform .actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; flex-wrap: wrap; }
+  .hform .req { margin: 0; font-size: .83rem; color: var(--muted); }
+  .hform .req span { color: #9b2c2c; }
+  .hform button[disabled] { opacity: .6; cursor: wait; }
+  .hform .status:empty { display: none; }
+  .hform .status { margin-top: 1rem; padding: .9rem 1rem; border-radius: 10px; font-size: .95rem; outline: none; }
+  .hform .status.ok { background: #e8f3ec; color: #1d5b34; border: 1px solid #b9dcc5; }
+  .hform .status.err { background: #fbeceb; color: #8a2424; border: 1px solid #efc4c1; }
+  .hform input[type="file"] { padding: .6rem; background: var(--paper); }
+  .hform fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+  .hform legend { font-weight: 600; font-size: .92rem; margin-bottom: .4rem; }
+  .hform .radios { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .hform .radios label { display: flex; align-items: center; gap: .45rem; padding: .6rem .9rem; border: 1.5px solid #cfc8ba; border-radius: 10px; background: #fff; cursor: pointer; font-size: .93rem; }
+  .hform .radios label:has(input:checked) { border-color: var(--navy-700); background: var(--navy-100); }
+  .hform .radios input { accent-color: var(--navy-700); }
+  @media (max-width: 640px) { .hform .row { grid-template-columns: 1fr; } }
+</style>
