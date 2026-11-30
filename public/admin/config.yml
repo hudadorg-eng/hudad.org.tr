@@ -21,7 +21,7 @@ local_backend: true
 locale: tr
 site_url: https://hudad.org.tr
 display_url: https://hudad.org.tr
-logo_url: /favicon.svg
+logo_url: /kimlik/hudad-amblem.svg
 
 media_folder: public/uploads
 public_folder: /uploads
