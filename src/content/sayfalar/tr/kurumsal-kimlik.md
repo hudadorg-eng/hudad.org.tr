@@ -1,7 +1,8 @@
 ---
-title: "Kurumsal Kimlik ve Logo"
-path: "/kurumsal/kurumsal-kimlik"
-lead: "HUDAD logosu, oranları, renkleri ve yazı karakteri değiştirilmeden kullanılmalıdır."
+title: Kurumsal Kimlik ve Logo
+path: /kurumsal/kurumsal-kimlik
+lead: HUDAD logosu, oranları, renkleri ve yazı karakteri değiştirilmeden
+  kullanılmalıdır.
 ---
 HUDAD logosu, oranları, renkleri ve yazı karakteri değiştirilmeden kullanılmalıdır.
 

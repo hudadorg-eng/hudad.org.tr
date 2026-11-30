@@ -1,0 +1,3 @@
+---
+path: /kurumsal/kurumsal-kimlik
+---
