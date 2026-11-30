@@ -1,32 +1,81 @@
 ---
-import FormPage from '../../components/FormPage.astro';
-import FormShell from '../../components/FormShell.astro';
-import Field from '../../components/Field.astro';
----
-<FormPage title="Üyelik Başvuru Formu" path="/uyelik/basvuru" group="Üyelik"
-  lead="Hukuk fakülteleri adına derneğe üyelik başvurusu.">
-  <FormShell type="uyelik" submitLabel="Başvuruyu gönder">
-    <div class="row">
-      <Field name="university" label="Üniversite" required maxlength={200} />
-      <Field name="faculty" label="Fakülte" required maxlength={200} value="Hukuk Fakültesi" />
-    </div>
-    <div class="row">
-      <Field name="name" label="Yetkili / temsilci" required autocomplete="name" maxlength={120} />
-      <Field name="title" label="Unvan / görev" maxlength={120} hint="Örn. Dekan, Dekan Yardımcısı" />
-    </div>
-    <div class="row">
-      <Field name="email" label="E-posta" type="email" required autocomplete="email" maxlength={160} />
-      <Field name="phone" label="Telefon" type="tel" autocomplete="tel" maxlength={30} />
-    </div>
-    <Field name="message" label="Not" type="textarea" rows={4} maxlength={3000} />
-  </FormShell>
+// Üyelik başvurusu imzalı form ile Dernek Başkanlığına yazılı olarak yapılır (Tüzük).
+// T.C. kimlik numarası gibi bilgiler web üzerinden toplanmaz; bu sayfa bilgilendirme amaçlıdır.
+// Form dosyası ve gönderim yolu netleşince "Başvuru formu" bölümü güncellenecek.
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { nav, org } from '../../data/site';
 
-  <div class="card" slot="aside">
-    <h2>Sonraki adımlar</h2>
-    <ul>
-      <li>Başvurunuz Yönetim Kurulunca değerlendirilir.</li>
-      <li>Gerekli belgeler ve aidat bilgisi e-postayla iletilir.</li>
-    </ul>
-    <p><a href="/uyelik/kosullar">Üyelik koşulları →</a></p>
-  </div>
-</FormPage>
+const group = nav.find((g) => g.children?.some((c) => c.href === '/uyelik/basvuru'));
+const contactEmail = org.email || 'iletisim@hudad.org.tr';
+---
+<Base title="Üyelik Başvuru Formu" description="HUDAD üyelik başvurusu: imzalı başvuru formu, formda istenen bilgiler ve beyanlar.">
+  <PageHead title="Üyelik Başvuru Formu" lead="Başvurunuzu üyelik başvuru formunu doldurup imzalayarak Dernek Başkanlığına iletebilirsiniz." crumbs={[{ label: 'Üyelik', href: '/uyelik/kosullar' }, { label: 'Üyelik Başvuru Formu' }]} />
+  <section class="section">
+    <div class:list={['wrap', { layout: group }]}>
+      {group && (
+        <nav class="side card" data-pagefind-ignore aria-label={group.tr}>
+          <ul>{group.children!.map((c) => <li><a href={c.href} aria-current={c.href === '/uyelik/basvuru' ? 'page' : undefined}>{c.tr}</a></li>)}</ul>
+        </nav>
+      )}
+      <article class="prose body">
+        <p>Başvurunuzu bu formu doldurup imzalayarak Dernek Başkanlığına iletebilirsiniz. Üyelik koşulları ve başvurunun nasıl değerlendirildiği <a href="/uyelik/kosullar">Üyelik koşulları ve başvuru usulü</a> sayfasında, ayrıntılı kurallar ise <a href="/belgeler#yonergeler">HUDAD Tüzüğünde</a> yer alır.</p>
+
+        <div class="card soon">
+          <h2>Başvuru formu</h2>
+          <p>Üyelik başvuru formu yakında bu sayfada yayımlanacaktır. Sorularınız için <a href={`mailto:${contactEmail}`}>{contactEmail}</a> adresine yazabilirsiniz.</p>
+          <p class="small">Başvuru formu imzalı olarak iletilir; kimlik numarası gibi bilgiler bu web sitesi üzerinden toplanmaz.</p>
+        </div>
+
+        <h2>Formda istenen bilgiler</h2>
+        <h3>Gerçek kişiler için</h3>
+        <ul>
+          <li>Ad, soyad ve unvan</li>
+          <li>T.C. kimlik numarası (üye kayıt defteri için)</li>
+          <li>Üniversite, fakülte ve anabilim dalı</li>
+          <li>Kısa özgeçmiş</li>
+          <li>E-posta, telefon ve yazışma adresi</li>
+        </ul>
+        <h3>Tüzel kişiler için</h3>
+        <ul>
+          <li>Kurumun unvanı, adresi ve vergi numarası</li>
+          <li>Kurumun amaç ve faaliyetlerinin HUDAD’ın amaçlarıyla ilişkisini açıklayan kısa not</li>
+          <li>Kurumu temsil edecek kişinin adı, soyadı, görevi ve iletişim bilgileri</li>
+          <li>Yetki belgesi</li>
+        </ul>
+        <h3>Beyanlar</h3>
+        <ul>
+          <li>HUDAD Tüzüğünü okudum ve kabul ediyorum.</li>
+          <li>Giriş ödentisini ve yıllık aidatı ödemeyi kabul ediyorum.</li>
+          <li>Kişisel verilerin işlenmesine ilişkin <a href="/kvkk">aydınlatma metnini</a> okudum.</li>
+          <li>Tarih ve imza</li>
+        </ul>
+
+        <p class="links">
+          <a href="/uyelik/kosullar">Üyelik koşulları ve başvuru usulü →</a>
+          <a href="/belgeler#yonergeler">HUDAD Tüzüğü →</a>
+        </p>
+      </article>
+    </div>
+  </section>
+</Base>
+<style>
+  .layout { display: grid; grid-template-columns: 280px 1fr; gap: 3rem; align-items: start; }
+  .layout > * { min-width: 0; }
+  .side { position: sticky; top: 100px; padding: .75rem; }
+  .side ul { list-style: none; margin: 0; padding: 0; }
+  .side a { display: block; padding: .55rem .75rem; border-radius: 8px; text-decoration: none; color: var(--text); font-size: .92rem; }
+  .side a:hover { background: var(--navy-100); }
+  .side a[aria-current] { background: var(--navy-800); color: #fff; }
+  .body ul { padding-left: 1.2rem; }
+  .body li { margin-bottom: .4rem; }
+  .body li::marker { color: var(--brass-dark); }
+  .body h3 { font-size: 1.1rem; margin-top: 1.5rem; }
+  .soon { padding: 1.5rem; margin: 1.5rem 0; background: #fbf6ec; box-shadow: none; border-left: 3px solid var(--brass); }
+  .soon h2 { margin-top: 0; font-size: 1.25rem; }
+  .soon p { margin: 0 0 .5rem; }
+  .soon .small { font-size: .88rem; color: var(--muted); margin: 0; }
+  .links { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 2rem; }
+  .links a { font-weight: 600; text-decoration: none; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .side { position: static; } }
+</style>

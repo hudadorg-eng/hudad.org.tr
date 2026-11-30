@@ -70,7 +70,7 @@ const fullTitle = title === 'HUDAD' ? `HUDAD | ${org.name[lang]}` : `${title} | 
             <li class:list={['nav-item', { 'has-sub': g.children, active: isActive(g.href) }]}>
               {g.children ? (
                 <>
-                  <button class="nav-top" aria-expanded="false">{g[lang]}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
+                  <button class="nav-top" aria-expanded="false">{(g.short ?? g)[lang]}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
                   <div class="sub">
                     <div class="sub-in">
                       {g.desc && <p class="sub-desc"><strong>{g[lang]}</strong>{g.desc[lang]}</p>}
@@ -232,7 +232,13 @@ const fullTitle = title === 'HUDAD' ? `HUDAD | ${org.name[lang]}` : `${title} | 
   .menu-btn[aria-expanded="true"] .bars::before { top: 0; transform: rotate(45deg); }
   .menu-btn[aria-expanded="true"] .bars::after { top: 0; transform: rotate(-45deg); }
 
-  @media (max-width: 1100px) {
+  @media (min-width: 1301px) and (max-width: 1520px) {
+    .nav-list { gap: 0; }
+    .nav-top { padding: .6rem .45rem; font-size: .9rem; }
+    .mainnav { gap: .6rem; }
+    .nav-cta { padding: .65rem .9rem; }
+  }
+  @media (max-width: 1300px) {
     .hdr { backdrop-filter: none; background: #fff; } /* backdrop-filter sabit menüyü başlığa hapseder */
     .menu-btn { display: inline-flex; }
     .search-btn { margin-left: auto; }

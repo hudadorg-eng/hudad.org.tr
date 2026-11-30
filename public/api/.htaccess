@@ -1,8 +1,16 @@
-# Yalnızca form.php ve kayitlar.php dışarıdan çalıştırılabilir
+# Yalnızca form.php, kayitlar.php ve cms-auth.php dışarıdan çalıştırılabilir
 Options -Indexes
 <FilesMatch "\.(php|sample\.php)$">
   Require all denied
 </FilesMatch>
-<FilesMatch "^(form|kayitlar)\.php$">
+<FilesMatch "^(form|kayitlar|cms-auth)\.php$">
   Require all granted
 </FilesMatch>
+
+# Panel girişi açılır pencerede GitHub'a gidip döner; pencere ile panel arasındaki
+# bağ kopmasın diye bu sayfada Cross-Origin-Opener-Policy gönderilmez.
+<Files "cms-auth.php">
+  <IfModule mod_headers.c>
+    Header always unset Cross-Origin-Opener-Policy
+  </IfModule>
+</Files>

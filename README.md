@@ -1,6 +1,6 @@
 # HUDAD Web Sitesi (hudad.org.tr)
 
-Hukuk Eğitimi Programları Değerlendirme ve Akreditasyon Derneği kurumsal sitesi.
+Hukuk Eğitim Programları Değerlendirme ve Akreditasyon Derneği kurumsal sitesi.
 
 - **Site:** Astro 5, statik çıktı. Sunucuda düz HTML/CSS çalışır; veritabanı ya da sunucu kodu yoktur.
 - **Yönetim paneli:** Decap CMS (`/admin`). İçerikler Git deposundaki Markdown/JSON dosyalarında tutulur, her değişiklik geçmişiyle birlikte kayıt altına alınır.
@@ -48,12 +48,9 @@ Notlar:
 
 1. **GitHub deposu:** Derneğin kendi GitHub hesabı/organizasyonu altında `hudad-web` deposu açılır ve bu klasör oraya gönderilir. `public/admin/config.yml` içindeki `repo:` satırı güncellenir.
 2. **Editör hesapları:** Panele girecek her kişinin bir GitHub hesabı olur ve depoya *Write* yetkisiyle davet edilir. Hesaplarda iki aşamalı doğrulama zorunlu tutulur (Organization → Settings → Authentication security).
-3. **Giriş (OAuth) aracı:** Decap, GitHub girişi için küçük bir OAuth aracısına ihtiyaç duyar. Seçenekler:
-   - Cloudflare Workers üzerinde ücretsiz bir Decap OAuth proxy'si (ör. açık kaynak `decap-proxy`), ya da
-   - barındırma sunucusunda çalışan küçük bir PHP/Node OAuth betiği.
-   GitHub → Settings → Developer settings → OAuth Apps altında uygulama açılır; callback adresi aracın adresidir. Ardından `config.yml` içindeki `base_url` güncellenir.
-4. **Barındırma:** Türkiye'de SSH erişimi olan bir hosting seçilir ve SSL (Let's Encrypt) açılır.
-5. **Yayın iş akışı:** `.github/workflows/deploy.yml` dosyasındaki gizli değerler (`DEPLOY_*`) GitHub'da tanımlanır. Bundan sonra paneldeki her kayıt siteyi kendiliğinden günceller.
+3. **Giriş (OAuth):** Ek bir servise gerek yoktur; giriş sunucudaki `public/api/cms-auth.php` ile yapılır. GitHub → Settings → Developer settings → OAuth Apps altında uygulama açılır. *Authorization callback URL* `https://hudad.org.tr/api/cms-auth.php` olur. Client ID ve Client secret `hudad-data/config.php` içindeki `github_client_id` / `github_client_secret` alanlarına yazılır.
+4. **Barındırma:** cPanel'li hosting. SSL (AutoSSL) açılır; cPanel → FTP Accounts'ta dizini `public_html` olan bir yayın hesabı oluşturulur.
+5. **Yayın iş akışı:** `.github/workflows/deploy.yml` siteyi derleyip FTPS ile `public_html`'e yükler. GitHub'da `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` gizli değerleri tanımlanır. Bundan sonra paneldeki her kayıt siteyi 1–3 dakikada kendiliğinden günceller.
 6. **İsteğe bağlı onay akışı:** İçeriklerin yayından önce onaylanması isteniyorsa `config.yml` dosyasına `publish_mode: editorial_workflow` eklenir. Bu durumda panelde Taslak → İncelemede → Yayına hazır aşamaları oluşur.
 
 ## cPanel'e elle yükleme
@@ -70,7 +67,7 @@ npm run paket    # derler ve proje kökünde site.zip üretir (gizli .htaccess d
 
 ## Güvenlik
 
-- İçerik yönetimi için sunucuda panel ya da veritabanı yoktur; `/admin` yalnızca tarayıcıda çalışan bir sayfadır. Yetki GitHub hesabıyla (ve 2FA ile) sağlanır. Sunucuda çalışan tek kod, aşağıdaki form işleyicisidir.
+- İçerik yönetimi için sunucuda panel ya da veritabanı yoktur; `/admin` yalnızca tarayıcıda çalışan bir sayfadır. Yetki GitHub hesabıyla (ve 2FA ile) sağlanır. Sunucuda çalışan tek kod, aşağıdaki form işleyicisi ve panel giriş betiğidir.
 - Panel betiği sabit sürümle (`decap-cms@3.17.3`) ve SRI bütünlük karmasıyla yüklenir. Sürüm yükseltilirken karma da yenilenir.
 - Güvenlik başlıkları (`Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`) `public/.htaccess` ile gönderilir. Nginx kullanılırsa aynı başlıklar sunucu yapılandırmasına eklenmelidir.
 
@@ -87,6 +84,7 @@ Sunucu tarafı **PHP 8.1+** ile yazılmıştır (Türkiye'deki paylaşımlı hos
 
 - `public/api/form.php`: Gönderimi doğrular, saklar ve e-postayla bildirir.
 - `public/api/kayitlar.php`: Şifreli kayıt paneli. Kayıtlar listelenir, durumları (Yeni / İşlemde / Kapandı) güncellenir, CSV olarak Excel'e aktarılır, özgeçmişler indirilir, KVKK talebi üzerine kayıt silinir.
+- `public/api/cms-auth.php`: Yönetim paneli için GitHub OAuth girişi. `state` çereziyle korunur, erişim anahtarını yalnızca sitenin kendi adresine iletir.
 - `public/api/lib/`: Ortak kod ve SMTP istemcisi. Web'den erişime kapalıdır.
 
 **Koruma katmanları:** gizli bal küpü alanı, sunucu imzalı zaman damgası (3 saniyeden hızlı ya da 2 saatten eski gönderim reddedilir), aynı bağlantıdan 10 dakikada en fazla 8 deneme, Origin denetimi, alan beyaz listesi ve uzunluk sınırları, en fazla 3 bağlantı, PDF'in içerik imzasıyla doğrulanması (en fazla 5 MB), panelde CSRF koruması, oturum çerezinde `HttpOnly` / `SameSite=Strict`, giriş denemesi sınırı, sıkı CSP ve CSV formül enjeksiyonuna karşı önlem.

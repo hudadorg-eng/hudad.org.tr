@@ -52,8 +52,40 @@ if (($_POST['kvkk'] ?? '') !== 'on') $fail('Devam etmek için KVKK aydınlatma m
 $data = [];
 $errors = [];
 $upload = null;
-foreach ($def['fields'] as $key => $f) {
+// Koşullu alanlar ("when") koşul alanı doğrulandıktan sonra işlenir
+$fields = $def['fields'];
+uasort($fields, fn($a, $b) => (int)isset($a['when']) <=> (int)isset($b['when']));
+foreach ($fields as $key => $f) {
     $kind = $f['kind'] ?? 'text';
+    if (isset($f['when']) && ($data[$f['when'][0]] ?? null) !== $f['when'][1]) continue;
+
+    if ($kind === 'bool') {
+        $raw = $_POST[$key] ?? '';
+        if ($raw !== '' && $raw !== 'on') { $errors[$key] = 'Geçersiz değer.'; continue; }
+        if ($raw === '') {
+            if ($f['r']) { $errors[$key] = "Devam etmek için “{$f['label']}” onaylanmalıdır."; continue; }
+            $data[$key] = 'Hayır';
+            continue;
+        }
+        $data[$key] = 'Evet';
+        continue;
+    }
+    if ($kind === 'multi') {
+        $raw = $_POST[$key] ?? [];
+        if (!is_array($raw) || count($raw) > count($f['options'])) { $errors[$key] = 'Geçersiz değer.'; continue; }
+        $picked = [];
+        foreach ($raw as $v) {
+            if (!is_string($v) || !in_array($v, $f['options'], true)) { $errors[$key] = "{$f['label']} için geçersiz seçim."; continue 2; }
+            $picked[$v] = true;
+        }
+        if (!$picked) {
+            if ($f['r']) $errors[$key] = "{$f['label']} için en az bir seçim yapın.";
+            continue;
+        }
+        // Seçenek sırasıyla, tekrarsız
+        $data[$key] = implode(', ', array_values(array_filter($f['options'], fn($o) => isset($picked[$o]))));
+        continue;
+    }
     if ($kind === 'file') {
         $file = $_FILES[$key] ?? null;
         if (!$file || $file['error'] === UPLOAD_ERR_NO_FILE) {
@@ -81,6 +113,11 @@ foreach ($def['fields'] as $key => $f) {
     if (mb_strlen($val) > ($f['max'] ?? 300)) { $errors[$key] = "{$f['label']} çok uzun."; continue; }
     if ($kind === 'email' && !filter_var($val, FILTER_VALIDATE_EMAIL)) { $errors[$key] = 'Geçerli bir e-posta adresi girin.'; continue; }
     if ($kind === 'enum' && !in_array($val, $f['options'], true)) { $errors[$key] = "{$f['label']} için geçersiz seçim."; continue; }
+    if ($kind === 'date') {
+        $dt = preg_match('/^\d{4}-\d{2}-\d{2}$/', $val) ? DateTimeImmutable::createFromFormat('!Y-m-d', $val) : false;
+        if (!$dt || $dt->format('Y-m-d') !== $val || $val < '1950-01-01') { $errors[$key] = "{$f['label']} geçerli bir tarih olmalıdır."; continue; }
+        if ($val > date('Y-m-d')) { $errors[$key] = "{$f['label']} ileri bir tarih olamaz."; continue; }
+    }
     $data[$key] = $val;
 }
 if ($errors) json_out(422, ['ok' => false, 'error' => 'Lütfen işaretli alanları kontrol edin.', 'fields' => $errors]);

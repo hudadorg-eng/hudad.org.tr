@@ -1,12 +1,13 @@
 # Yönetim panelinden yapılan her kayıt main dalına commit olur;
-# bu iş akışı siteyi derleyip Türkiye'deki sunucuya SSH/rsync ile yükler.
+# bu iş akışı siteyi derleyip cPanel'deki public_html klasörüne FTP ile yükler (1–3 dk).
 #
-# GitHub > Settings > Secrets and variables > Actions altında tanımlanacaklar:
-#   DEPLOY_HOST   sunucu adresi (ör. ssh.hosting-firmasi.com.tr)
-#   DEPLOY_USER   SSH kullanıcı adı
-#   DEPLOY_PATH   sitenin yayın klasörü (ör. /home/hudad/public_html/)
-#   DEPLOY_KEY    yalnızca bu iş için üretilmiş SSH özel anahtarı
-#   DEPLOY_KNOWN_HOSTS  `ssh-keyscan sunucu-adresi` çıktısı
+# GitHub > depo > Settings > Secrets and variables > Actions > New repository secret:
+#   FTP_SERVER     ftp.hudad.org.tr
+#   FTP_USERNAME   cPanel > FTP Accounts'ta yalnızca public_html için açılan hesap
+#   FTP_PASSWORD   o hesabın şifresi
+#
+# Yükleme yalnızca değişen dosyaları gönderir. Sunucuda daha önce bu iş akışının yüklemediği
+# dosyalara (ör. .well-known) dokunmaz; hudad-data klasörü zaten public_html dışındadır.
 
 name: Yayınla
 
@@ -36,13 +37,12 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      - name: Sunucuya yükle
-        env:
-          KEY: ${{ secrets.DEPLOY_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          rsync -az --delete -e "ssh -i ~/.ssh/id_deploy" dist/ \
-            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ secrets.DEPLOY_PATH }}"
+      - name: cPanel'e yükle (FTPS)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./dist/
+          server-dir: ./

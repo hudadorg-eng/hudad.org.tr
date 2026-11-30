@@ -4,30 +4,69 @@ import FormShell from '../../components/FormShell.astro';
 import Field from '../../components/Field.astro';
 ---
 <FormPage title="Değerlendirici Başvuru Formu" path="/degerlendiriciler/basvuru" group="Değerlendiriciler"
-  lead="Hukuk lisans programlarının değerlendirilmesinde görev almak üzere değerlendirici havuzumuza katılın.">
-  <FormShell type="degerlendirici" submitLabel="Başvuruyu gönder">
-    <Field name="role" label="Başvuru türü" type="radio" required options={['Öğretim üyesi', 'Hukuk uygulamacısı', 'Öğrenci']} />
+  lead="Değerlendirici havuzuna katılmak için bu formu doldurabilirsiniz. Form, açık çağrı dönemlerinde başvuruya açıktır. Başvurular ATK tarafından değerlendirilir ve sonuç e-postayla bildirilir.">
+  <FormShell type="degerlendirici" submitLabel="Başvuruyu gönder" id="assessorForm">
     <div class="row">
-      <Field name="name" label="Ad Soyad" required autocomplete="name" maxlength={120} />
-      <Field name="title" label="Unvan" maxlength={80} hint="Örn. Prof. Dr., Av., Hâkim, 3. sınıf öğrencisi" />
+      <Field name="name" label="Ad soyad" required autocomplete="name" maxlength={120} />
+      <Field name="title" label="Unvan" required autocomplete="honorific-prefix" maxlength={80} hint="Örn. Prof. Dr., Dr. Öğr. Üyesi, Arş. Gör., öğrenci" />
     </div>
-    <Field name="institution" label="Kurum" required autocomplete="organization" maxlength={200} hint="Üniversite / fakülte, baro, kurum ya da öğrenim görülen fakülte" />
+    <div class="row">
+      <Field name="university" label="Üniversite" required maxlength={200} />
+      <Field name="faculty" label="Fakülte" required maxlength={200} />
+    </div>
+    <Field name="department" label="Anabilim dalı" maxlength={200} />
+    <Field name="role" label="Başvuru türü" type="radio" required options={['Program değerlendiricisi', 'Öğrenci değerlendirici']} />
+    <Field name="law_field" label="Hukuk alanı" type="radio" required options={['Kamu hukuku', 'Özel hukuk']} />
+    <Field name="experience_areas" label="Deneyim alanları" type="checkboxes" hint="Birden fazla seçilebilir."
+      options={['Ölçme-değerlendirme', 'Sürekli iyileştirme', 'Akreditasyon hazırlığı veya dış değerlendirme', 'Fakülte veya üniversite kalite süreçleri']} />
+    <Field name="experience" label="Daha önce görev alınan değerlendirme ve akreditasyon çalışmaları" type="textarea" rows={4} maxlength={3000} />
+
+    <div class="sub" id="studentBlock" hidden>
+      <p>Öğrenciler için</p>
+      <Field name="student_program" label="Kayıtlı olunan program ve sınıf" maxlength={200} hint="Örn. Hukuk lisans programı, 3. sınıf" />
+      <Field name="no_discipline" label="Disiplin cezası almadığımı beyan ederim." type="checkbox" required />
+    </div>
+
+    <Field name="conflicts" label="Çıkar çatışması doğurabilecek kurumsal bağlar" type="textarea" rows={3} maxlength={3000}
+      hint="Örneğin başka bir fakültede ders verme veya danışmanlık, mütevelli heyeti ya da danışma kurulu üyeliği." />
+    <Field name="cv" label="Özgeçmiş (PDF, en fazla 5 MB)" type="file" required accept="application/pdf,.pdf"
+      hint="Lütfen özgeçmişinize sağlık, din, dernek üyeliği gibi özel nitelikli kişisel veriler eklemeyin." />
     <div class="row">
       <Field name="email" label="E-posta" type="email" required autocomplete="email" maxlength={160} />
       <Field name="phone" label="Telefon" type="tel" autocomplete="tel" maxlength={30} />
     </div>
-    <Field name="expertise" label="Uzmanlık alanı" required maxlength={300} hint="Örn. Medeni hukuk, ceza hukuku, hukuk eğitimi" />
-    <Field name="experience" label="Kalite güvencesi / akreditasyon deneyimi" type="textarea" rows={5} maxlength={3000} />
-    <Field name="cv" label="Özgeçmiş (PDF, en fazla 5 MB)" type="file" accept="application/pdf,.pdf"
-      hint="Lütfen özgeçmişinize sağlık, din, dernek üyeliği gibi özel nitelikli kişisel veriler eklemeyin." />
+
+    <p class="group-title">Onaylar</p>
+    <Field name="ethics" label="Etik Kuralları okudum ve kabul ediyorum." type="checkbox" required>
+      <a href="/kurumsal/etik-ilkeler" target="_blank" rel="noopener">Etik Kuralları</a> okudum ve kabul ediyorum.
+    </Field>
+    <Field name="publish_consent" label="Adımın değerlendirici listesinde yayımlanmasına açık rıza veriyorum." type="checkbox" />
   </FormShell>
 
   <div class="card" slot="aside">
     <h2>Süreç</h2>
     <ul>
-      <li>Başvurular Değerlendirici Seçim Komisyonunca incelenir.</li>
-      <li>Uygun bulunan adaylar değerlendirici eğitimine davet edilir.</li>
-      <li>Eğitimi ve yetkinlik sınavını tamamlayanlar değerlendirici havuzuna alınır.</li>
+      <li>Başvurular Aday Tespit Komitesi (ATK) tarafından, dönemin değerlendirici ihtiyacı ve aranan nitelikler gözetilerek incelenir.</li>
+      <li>Belirlenen adaylar HAK’ın onayına sunulur.</li>
+      <li>Sonuç e-postayla bildirilir. Göreve başlamadan önce ücretsiz değerlendirici eğitimine katılım gerekir.</li>
     </ul>
   </div>
 </FormPage>
+<script>
+  // Öğrenci bloğu yalnızca "Öğrenci değerlendirici" seçilince görünür ve zorunlu olur (sunucu da denetler)
+  const form = document.getElementById('assessorForm') as HTMLFormElement | null;
+  if (form) {
+    const block = document.getElementById('studentBlock')!;
+    const decl = block.querySelector<HTMLInputElement>('input[name="no_discipline"]')!;
+    const sync = () => {
+      const role = form.querySelector<HTMLInputElement>('input[name="role"]:checked')?.value;
+      const on = role === 'Öğrenci değerlendirici';
+      block.hidden = !on;
+      decl.required = on;
+      block.querySelectorAll<HTMLInputElement>('input').forEach((i) => { i.disabled = !on; });
+    };
+    form.addEventListener('change', (e) => { if ((e.target as HTMLInputElement).name === 'role') sync(); });
+    form.addEventListener('reset', () => setTimeout(sync));
+    sync();
+  }
+</script>

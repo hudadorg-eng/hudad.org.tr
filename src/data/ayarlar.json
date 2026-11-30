@@ -1,17 +1,17 @@
 {
   "short": "HUDAD",
-  "name_tr": "Hukuk Eğitimi Programları Değerlendirme ve Akreditasyon Derneği",
-  "name_en": "Association for Evaluation and Accreditation of Law Education Programs",
-  "address": "Çukurambar Mah., Çankaya / Ankara",
-  "email": "info@hudad.org.tr",
-  "email_accreditation": "akreditasyon@hudad.org.tr",
-  "phone": "+90 (312) 000 00 00",
-  "yokak_status_tr": "YÖKAK yetkilendirme başvuru sürecinde",
-  "yokak_status_en": "YÖKAK recognition application in progress",
-  "president_name": "Prof. Dr. Ad Soyad",
+  "name_tr": "Hukuk Eğitim Programları Değerlendirme ve Akreditasyon Derneği",
+  "name_en": "Association for Evaluation and Accreditation of Law Education Programmes",
+  "address": "Kızılırmak Mah. Yücel Seçkiner Cad. No: 24/E, Çankaya / Ankara",
+  "email": "iletisim@hudad.org.tr",
+  "email_accreditation": "basvuru@hudad.org.tr",
+  "phone": "",
+  "yokak_status_tr": "YÖKAK yetkilendirme süreci devam ediyor",
+  "yokak_status_en": "YÖKAK recognition process in progress",
+  "president_name": "Prof. Dr. Nesibe KURT KONCA",
   "president_title_tr": "HUDAD Yönetim Kurulu Başkanı",
   "president_title_en": "President, HUDAD Executive Board",
   "president_photo": "",
-  "president_quote_tr": "Nitelikli hukuk eğitimi, hukuk devletinin güvencesidir. HUDAD olarak hukuk fakültelerimizle birlikte, öğrenci merkezli ve sürekli iyileşmeyi esas alan bir kalite kültürünü yaygınlaştırmayı amaçlıyoruz.",
-  "president_quote_en": "Quality legal education is the safeguard of the rule of law. Together with our law faculties, we aim to foster a student-centred culture of continuous improvement."
+  "president_quote_tr": "Akreditasyonu bir sıralama ya da denetim aracı olarak değil, her fakültenin kendi misyonuna ve koşullarına saygı gösteren, birlikte öğrenmeye dayalı bir gelişim süreci olarak görüyoruz.",
+  "president_quote_en": "We see accreditation not as a ranking or inspection tool, but as a development process based on learning together, one that respects each faculty's own mission and circumstances."
 }

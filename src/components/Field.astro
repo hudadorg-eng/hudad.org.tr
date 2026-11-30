@@ -1,9 +1,12 @@
 ---
 // Tek form alanı. name değerleri public/api/lib/bootstrap.php içindeki form_types() ile aynı olmalı.
+//   checkboxes → çoklu seçim (sunucuya name[] olarak gider, PHP'de kind 'multi')
+//   checkbox   → tek onay kutusu (değer "on", PHP'de kind 'bool'); etiket içeriği slot ile de verilebilir
+//   date       → YYYY-MM-DD (PHP'de kind 'date'; gelecek tarih kabul edilmez)
 interface Props {
   name: string;
   label: string;
-  type?: 'text' | 'email' | 'tel' | 'file' | 'textarea' | 'select' | 'radio';
+  type?: 'text' | 'email' | 'tel' | 'file' | 'textarea' | 'select' | 'radio' | 'checkboxes' | 'checkbox' | 'date';
   required?: boolean;
   options?: string[];
   hint?: string;
@@ -12,20 +15,34 @@ interface Props {
   rows?: number;
   value?: string;
   accept?: string;
+  max?: string;
 }
 const { name, label, type = 'text', required = false, options = [], hint, autocomplete, maxlength, rows = 5, value, accept } = Astro.props;
 const id = `f-${name}-${Math.random().toString(36).slice(2, 7)}`;
 const hintId = hint ? `${id}-hint` : undefined;
 const req = { required, 'aria-describedby': hintId };
+// Tarih alanlarında "bugün" üst sınırı derleme anında değil, tarayıcıda (FormShell betiği) atanır
+const max = Astro.props.max;
+const hasSlot = Astro.slots.has('default');
 ---
-{type === 'radio' ? (
-  <fieldset class="field">
-    <legend>{label}{required && <span class="star" aria-hidden="true">*</span>}</legend>
+{type === 'radio' || type === 'checkboxes' ? (
+  <fieldset class="field" aria-describedby={hintId}>
+    <legend>{label}{required ? <span class="star" aria-hidden="true">*</span> : <span class="opt"> (isteğe bağlı)</span>}</legend>
     <div class="radios">
-      {options.map((o, i) => <label><input type="radio" name={name} value={o} required={required} checked={value ? value === o : undefined} />{o}</label>)}
+      {type === 'radio'
+        ? options.map((o) => <label><input type="radio" name={name} value={o} required={required} checked={value ? value === o : undefined} />{o}</label>)
+        : options.map((o) => <label><input type="checkbox" name={`${name}[]`} value={o} />{o}</label>)}
     </div>
     {hint && <p class="hint" id={hintId}>{hint}</p>}
   </fieldset>
+) : type === 'checkbox' ? (
+  <div class="field">
+    <label class="check">
+      <input type="checkbox" name={name} required={required} aria-describedby={hintId} />
+      <span>{hasSlot ? <slot /> : label}{required ? <span class="star" aria-hidden="true">*</span> : <span class="opt"> (isteğe bağlı)</span>}</span>
+    </label>
+    {hint && <p class="hint" id={hintId}>{hint}</p>}
+  </div>
 ) : (
   <div class="field">
     <label for={id}>{label}{required ? <span class="star" aria-hidden="true">*</span> : <span class="opt"> (isteğe bağlı)</span>}</label>
@@ -37,7 +54,7 @@ const req = { required, 'aria-describedby': hintId };
         {options.map((o) => <option selected={value === o}>{o}</option>)}
       </select>
     ) : (
-      <input id={id} name={name} type={type} autocomplete={autocomplete} maxlength={maxlength} value={value} accept={accept} {...req} />
+      <input id={id} name={name} type={type} autocomplete={autocomplete} maxlength={maxlength} value={value} accept={accept} max={max} {...req} />
     )}
     {hint && <p class="hint" id={hintId}>{hint}</p>}
   </div>

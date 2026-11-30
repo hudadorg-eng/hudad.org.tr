@@ -1,0 +1,7 @@
+# Yönetim paneli GitHub girişini açılır pencerede yapar; pencereyle iletişim için
+# "same-origin" yerine "same-origin-allow-popups" gerekir. Panel arama motorlarına kapalıdır.
+<IfModule mod_headers.c>
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+  Header always set X-Robots-Tag "noindex, nofollow"
+  Header always set Cache-Control "no-cache"
+</IfModule>

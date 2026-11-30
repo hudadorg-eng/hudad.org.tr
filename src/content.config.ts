@@ -37,12 +37,17 @@ const belgeler = defineCollection({
   schema: z.object({
     title: z.string(),
     category: z.enum(['olcutler', 'rehber', 'yonergeler', 'kilavuzlar', 'formlar']),
-    version: z.coerce.string(),
-    approved: isoDate,
-    effective: isoDate,
+    version: z.coerce.string().nullish().transform((v) => v || ''),
+    organ: optStr,
+    approved: optDate,
+    effective: optDate,
+    summary: optStr,
+    draft: z.boolean().default(false),
     file: optStr,
+    file2: optStr,
     current: z.boolean().default(true),
     repealed: optDate,
+    changes: optStr,
   }),
 });
 
@@ -51,11 +56,12 @@ const programlar = defineCollection({
   schema: z.object({
     university: z.string(),
     faculty: z.string().default('Hukuk Fakültesi'),
-    city: z.string(),
+    language: z.string().default('Türkçe'),
+    decision_type: z.enum(['SGD', 'AR', 'AZ', 'RU', 'ZU', 'S']),
     decision: isoDate,
-    years: z.coerce.number().int().min(1).max(10),
+    valid_until: z.string(),
+    summary: optStr,
     report: optStr,
-    sample: z.boolean().default(false),
   }),
 });
 

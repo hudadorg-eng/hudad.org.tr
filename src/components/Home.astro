@@ -1,23 +1,33 @@
 ---
 // Ana sayfa içeriği — TR ve EN aynı bileşeni kullanır.
-import { processSteps, fmtDate, settings, type Lang } from '../data/site';
+import { processPhases, fmtDate, settings, type Lang } from '../data/site';
 import { getDuyurular, getUpcomingEvents, splitId } from '../lib/content';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
 const href = (h: string) => (lang === 'en' ? '/en' + h : h);
+const link = (a: { id: string }) => `${splitId(a.id).lang === 'en' ? '/en' : ''}/duyurular/${splitId(a.id).slug}`;
 
 const all = await getDuyurular(lang);
-const featured = all.find((a) => a.data.featured) ?? all[0];
-const announcements = featured ? [featured, ...all.filter((a) => a !== featured)].slice(0, 4) : [];
+// Öne çıkan duyurular (en fazla 3) ve son haberler (en fazla 3) ayrı gösterilir
+const announcements = all.filter((a) => a.data.featured).slice(0, 3);
+const news = all.filter((a) => !a.data.featured).slice(0, 3);
 const events = await getUpcomingEvents(4);
 const p = settings;
 
+// Takvimde etkinlik yokken her yıl tekrarlanan akreditasyon tarihleri gösterilir
+const cycle = [
+  { d: '1–20', m: L('Oca', 'Jan'), t: L('Değerlendirme başvuruları', 'Applications'), s: L('Başvuru formu ve ekleri', 'Application form and annexes') },
+  { d: '31', m: L('Mar', 'Mar'), t: L('Teyit mektubu', 'Confirmation letter'), s: L('Mart ayı sonuna kadar', 'By the end of March') },
+  { d: '30', m: L('Haz', 'Jun'), t: L('Öz değerlendirme raporu', 'Self-evaluation report'), s: L('Mesai bitimine kadar teslim', 'Submission deadline') },
+  { d: L('Kas', 'Nov'), m: L('Ara', 'Dec'), t: L('Saha ziyaretleri', 'Site visits'), s: L('Değerlendirme takımları', 'Evaluation teams') },
+];
+
 const quick = [
-  { t: L('Ölçütler', 'Standards'), d: L('Hukuk lisans programı akreditasyon ölçütleri ve rehberi', 'Accreditation standards and guidance for LL.B. programmes'), h: '/belgeler', icon: 'M4 4h12l4 4v12H4z M8 12h8 M8 16h6' },
-  { t: L('Başvuru', 'Apply'), d: L('Niyet mektubu, takvim ve başvuru koşulları', 'Letter of intent, calendar and eligibility'), h: '/akreditasyon/basvuru', icon: 'M5 12l4 4L19 6' },
-  { t: L('Akredite Programlar', 'Accredited Programmes'), d: L('Kararlar, süreler ve değerlendirme raporları', 'Decisions, terms and evaluation reports'), h: '/akreditasyon/akredite-programlar', icon: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M9 12l2 2 4-4' },
-  { t: L('Değerlendirici Ol', 'Become an Evaluator'), d: L('Değerlendirici havuzuna katılım çağrısı', 'Join our pool of trained evaluators'), h: '/degerlendiriciler/cagri', icon: 'M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-4 4-6 8-6s8 2 8 6' },
+  { t: L('Akreditasyon Ölçütleri', 'Standards'), d: L('Hukuk lisans programlarının akreditasyon için sağlaması gereken asgari şartlar.', 'The minimum requirements a law degree programme must meet for accreditation.'), h: '/belgeler/olcutler', icon: 'M4 4h12l4 4v12H4z M8 12h8 M8 16h6' },
+  { t: L('Başvuru', 'Apply'), d: L('Başvuru koşulları, takvim, başvuru formu ve teyit mektubu.', 'Eligibility, calendar, application form and confirmation letter.'), h: '/akreditasyon/basvuru', icon: 'M5 12l4 4L19 6' },
+  { t: L('Akredite Programlar', 'Accredited Programmes'), d: L('HUDAD tarafından akredite edilen programlar ve akreditasyon süreleri.', 'Programmes accredited by HUDAD and their terms of accreditation.'), h: '/akreditasyon/akredite-programlar', icon: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z M9 12l2 2 4-4' },
+  { t: L('İletişim', 'Contact'), d: L('Adres, e-posta ve iletişim formu.', 'Address, e-mail and contact form.'), h: '/iletisim', icon: 'M3 6h18v12H3z M3 7l9 6 9-6' },
 ];
 ---
 <section class="hero">
@@ -25,10 +35,10 @@ const quick = [
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <p class="eyebrow light">{L('Hukuk Eğitiminde Kalite Güvencesi', 'Quality Assurance in Legal Education')}</p>
-      <h1>{L('Hukuk eğitiminde kalitenin', 'The independent guarantee of')} <em>{L('bağımsız güvencesi', 'quality in legal education')}</em></h1>
+      <h1>{L('Hukuk eğitiminde nitelik,', 'Quality in legal education')} <em>{L('herkesin güvencesidir.', 'is everyone’s safeguard.')}</em></h1>
       <p class="hero-lead">{L(
-        'HUDAD, hukuk lisans programlarını ulusal ve uluslararası ölçütlere göre değerlendirir; şeffaf, tarafsız ve paydaş katılımına dayalı bir akreditasyon süreci yürütür.',
-        'HUDAD evaluates law degree programmes against national and international standards through a transparent, impartial and participatory accreditation process.'
+        'Hukuk Eğitim Programları Değerlendirme ve Akreditasyon Derneği (HUDAD), Türkiye’deki hukuk lisans programlarını bağımsız, kanıta dayalı ve hukuk eğitimine özgü ölçütlerle değerlendirmek amacıyla kurulmuştur.',
+        'HUDAD was founded to evaluate undergraduate law programmes in Türkiye independently, on the basis of evidence and against standards specific to legal education.'
       )}</p>
       <div class="hero-cta">
         <a class="btn btn-primary" href={href('/akreditasyon/surec')}>{L('Akreditasyon Süreci', 'Accreditation Process')} <span aria-hidden="true">→</span></a>
@@ -38,10 +48,17 @@ const quick = [
 
     <aside class="cal card" aria-labelledby="cal-h">
       <div class="cal-head">
-        <h2 id="cal-h">{L('Yaklaşan Tarihler', 'Upcoming Dates')}</h2>
-        <a href={href('/etkinlikler/takvim')}>{L('Takvim', 'Calendar')}</a>
+        <h2 id="cal-h">{events.length ? L('Yaklaşan Tarihler', 'Upcoming Dates') : L('Akreditasyon Takvimi', 'Accreditation Calendar')}</h2>
+        <a href={href(events.length ? '/etkinlikler/takvim' : '/akreditasyon/takvim')}>{L('Tüm takvim', 'Full calendar')}</a>
       </div>
+      {!events.length && <p class="cal-note">{L('Her yıl aynı düzende işler.', 'The same cycle every year.')}</p>}
       <ol>
+        {!events.length && cycle.map((c) => (
+          <li>
+            <span class="tm"><span class="d">{c.d}</span><span class="m">{c.m}</span></span>
+            <div><strong>{c.t}</strong><span>{c.s}</span></div>
+          </li>
+        ))}
         {events.map(({ id, data: e }) => {
           const d = new Date(e.date + 'T12:00:00');
           return (
@@ -76,10 +93,10 @@ const quick = [
       <svg viewBox="0 0 80 80" width="72" height="72"><circle cx="40" cy="40" r="36" fill="none" stroke="#c4a067" stroke-width="2" stroke-dasharray="3 4"/><circle cx="40" cy="40" r="28" fill="#c4a06722"/><path d="M28 41l8 8 16-17" fill="none" stroke="#c4a067" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </div>
     <div>
-      <h2>{L('YÖKAK Yetkilendirme Süreci', 'YÖKAK Recognition')}</h2>
+      <h2>{L('Yetkilendirme süreci devam ediyor', 'Recognition process in progress')}</h2>
       <p>{L(
-        'Derneğimiz, Yükseköğretim Kalite Kurulu (YÖKAK) tarafından ulusal akreditasyon kuruluşu olarak yetkilendirilmek üzere başvuru sürecini yürütmektedir. Sürecin her aşaması bu sayfada kamuoyuyla paylaşılacaktır.',
-        'HUDAD is applying to the Turkish Higher Education Quality Council (YÖKAK) for recognition as a national accreditation agency. Each stage will be published here.'
+        'HUDAD’ın, hukuk lisans programlarını akredite edebilmek için Yükseköğretim Kalite Kurulu (YÖKAK) nezdinde yürüttüğü yetkilendirme süreci sürmektedir. Program değerlendirme başvuruları, yetkilendirme süreci tamamlandıktan sonra ilan edilecek takvime göre alınacaktır.',
+        'HUDAD’s recognition process before the Turkish Higher Education Quality Council (YÖKAK), required to accredit law degree programmes, is ongoing. Applications will be accepted according to a calendar announced once recognition is complete.'
       )}</p>
     </div>
     <a class="btn btn-dark" href={href('/kurumsal/yokak-yetkilendirme')}>{L('Ayrıntılar', 'Details')}</a>
@@ -91,18 +108,37 @@ const quick = [
     <div class="sec-head">
       <div>
         <p class="eyebrow">{L('Güncel', 'Latest')}</p>
-        <h2>{L('Duyurular ve Haberler', 'News & Announcements')}</h2>
+        <h2>{L('Öne Çıkan Duyurular', 'Announcements')}</h2>
       </div>
-      <a href={href('/duyurular')} class="more">{L('Tüm duyurular', 'All news')} →</a>
+      <a href={href('/duyurular')} class="more">{L('Tüm duyurular', 'All announcements')} →</a>
     </div>
-    <div class="news">
-      {announcements.map((a, i) => (
-        <article class:list={['n card', { feature: i === 0 }]}>
-          <div class="n-meta"><span class="tag">{a.data.tag}</span><time datetime={a.data.date}>{fmtDate(a.data.date, lang)}</time></div>
-          <h3><a href={`${splitId(a.id).lang === 'en' ? '/en' : ''}/duyurular/${splitId(a.id).slug}`}>{a.data.title}</a></h3>
-          <p>{a.data.excerpt}</p>
-        </article>
-      ))}
+    {announcements.length > 0 && (
+      <div class="news">
+        {announcements.map((a, i) => (
+          <article class:list={['n card', { feature: i === 0 }]}>
+            <div class="n-meta"><span class="tag">{a.data.tag}</span><time datetime={a.data.date}>{fmtDate(a.data.date, lang)}</time></div>
+            <h3><a href={link(a)}>{a.data.title}</a></h3>
+            <p>{a.data.excerpt}</p>
+            <a class="n-more" href={link(a)} aria-hidden="true" tabindex="-1">{L('Ayrıntılar', 'Details')} →</a>
+          </article>
+        ))}
+      </div>
+    )}
+
+    <div class="latest">
+      <div class="sec-head small">
+        <h2>{L('Son Haberler ve Etkinlikler', 'Latest News & Events')}</h2>
+        {news.length > 0 && <a href={href('/duyurular')} class="more">{L('Tüm haberler', 'All news')} →</a>}
+      </div>
+      {news.length ? (
+        <ul class="nlist">
+          {news.map((a) => (
+            <li><time datetime={a.data.date}>{fmtDate(a.data.date, lang)}</time><a href={link(a)}>{a.data.title}</a></li>
+          ))}
+        </ul>
+      ) : (
+        <p class="empty">{L('Yakında burada HUDAD’ın etkinlik ve duyurularını bulabileceksiniz.', 'HUDAD’s events and announcements will appear here soon.')}</p>
+      )}
     </div>
   </div>
 </section>
@@ -110,13 +146,15 @@ const quick = [
 <section class="section process">
   <div class="wrap">
     <p class="eyebrow light">{L('Nasıl işler?', 'How it works')}</p>
-    <h2>{L('Akreditasyon beş adımda', 'Accreditation in five steps')}</h2>
+    <h2>{L('Akreditasyon üç aşamada', 'Accreditation in three phases')}</h2>
     <ol class="steps">
-      {processSteps.map((s, i) => (
+      {processPhases.map((s, i) => (
         <li>
           <span class="num">{String(i + 1).padStart(2, '0')}</span>
+          <p class="when">{s.when}</p>
           <h3>{s.t}</h3>
           <p>{s.d}</p>
+          <p class="count">{s.steps.length} {L('adım', 'steps')}</p>
         </li>
       ))}
     </ol>
@@ -131,7 +169,7 @@ const quick = [
       <p class="eyebrow">{L('Başkanın Mesajı', 'From the President')}</p>
       <blockquote><p>“{lang === 'tr' ? p.president_quote_tr : p.president_quote_en}”</p></blockquote>
       <figcaption><strong>{p.president_name}</strong><span>{lang === 'tr' ? p.president_title_tr : p.president_title_en}</span></figcaption>
-      <a href={href('/kurumsal/hakkimizda')} class="more">{L('Mesajın tamamı', 'Read the full message')} →</a>
+      <a href={href('/kurumsal/baskanin-mesaji')} class="more">{L('Mesajın tamamı', 'Read the full message')} →</a>
     </figure>
   </div>
 </section>
@@ -140,10 +178,10 @@ const quick = [
   <div class="wrap cta-in">
     <div>
       <h2>{L('Programınızı akreditasyona hazırlayın', 'Prepare your programme for accreditation')}</h2>
-      <p>{L('Bilgilendirme toplantılarımıza katılın, ölçütleri ve özdeğerlendirme kılavuzunu inceleyin.', 'Join an information meeting and review the standards and self-evaluation handbook.')}</p>
+      <p>{L('Bilgilendirme toplantılarımızı takip edin, ölçütleri ve Öz Değerlendirme Raporu Hazırlama Kılavuzunu inceleyin.', 'Follow our information meetings and review the standards and the self-evaluation report handbook.')}</p>
     </div>
     <div class="cta-btns">
-      <a class="btn btn-primary" href={href('/etkinlikler/bilgilendirme')}>{L('Toplantıya kaydol', 'Register for a meeting')}</a>
+      <a class="btn btn-primary" href={href('/etkinlikler/bilgilendirme')}>{L('Bilgilendirme toplantıları', 'Information meetings')}</a>
       <a class="btn btn-ghost" href={href('/iletisim')}>{L('Bize ulaşın', 'Contact us')}</a>
     </div>
   </div>
@@ -172,7 +210,8 @@ const quick = [
   .cal ol { list-style: none; margin: 0; padding: 0; }
   .cal li { display: flex; gap: 1rem; align-items: center; padding: .8rem 0; border-bottom: 1px dashed var(--line); }
   .cal li:last-child { border-bottom: 0; }
-  .cal time { flex-shrink: 0; width: 54px; height: 58px; border-radius: 10px; background: var(--navy-100); display: grid; place-content: center; text-align: center; color: var(--navy-800); }
+  .cal-note { margin: .4rem 0 0; font-size: .82rem; color: var(--muted); }
+  .cal time, .cal .tm { flex-shrink: 0; width: 54px; height: 58px; border-radius: 10px; background: var(--navy-100); display: grid; place-content: center; text-align: center; color: var(--navy-800); }
   .cal .d { font: 700 1.35rem/1 var(--serif); }
   .cal .m { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
   .cal strong { display: block; font-size: .95rem; line-height: 1.35; }
@@ -197,7 +236,20 @@ const quick = [
   .sec-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 2rem; }
   .sec-head h2 { margin: 0; }
   .more { font-weight: 600; text-decoration: none; white-space: nowrap; }
-  .news { display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: auto auto; gap: 1rem; }
+  .news { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: auto auto; gap: 1rem; }
+  .n-more { margin-top: auto; padding-top: 1rem; font-size: .88rem; font-weight: 600; text-decoration: none; color: var(--brass-dark); }
+  .n.feature .n-more { color: var(--brass); }
+  .latest { margin-top: 2.75rem; }
+  .sec-head.small { margin-bottom: .5rem; }
+  .sec-head.small h2 { font-size: 1.35rem; }
+  .nlist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .nlist li { display: flex; gap: 1.5rem; align-items: baseline; padding: .95rem 0; border-bottom: 1px solid var(--line); }
+  .nlist time { flex-shrink: 0; width: 9.5rem; font-size: .85rem; color: var(--muted); }
+  .nlist a { font-weight: 600; color: var(--navy-900); text-decoration: none; }
+  .nlist a:hover { color: var(--brass-dark); }
+  .empty { color: var(--muted); }
+  .steps .when { font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--brass); margin: .25rem 0 .35rem; }
+  .steps .count { margin-top: .75rem; font-size: .82rem; color: #8fa0b8; }
   .n { padding: 1.5rem; display: flex; flex-direction: column; }
   .n.feature { grid-row: span 2; background: var(--navy-800); border-color: var(--navy-800); color: #c9d3e2; justify-content: flex-end; min-height: 320px;
     background-image: radial-gradient(400px 260px at 100% 0%, rgba(196,160,103,.25), transparent 70%); }
@@ -210,11 +262,10 @@ const quick = [
   .n h3 a:hover { color: var(--brass-dark); }
   .n p { margin: 0; font-size: .93rem; }
   .n:not(.feature) p { color: var(--muted); }
-  .news .n:nth-child(4) { grid-column: 2 / 4; }
 
   .process { background: var(--navy-900); color: #c9d3e2; }
   .process h2 { color: #fff; }
-  .steps { list-style: none; padding: 0; margin: 2.5rem 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; counter-reset: s; }
+  .steps { list-style: none; padding: 0; margin: 2.5rem 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; counter-reset: s; }
   .steps li { position: relative; padding: 0 1.25rem 0 0; }
   .steps li::before { content: ''; position: absolute; top: 22px; left: 52px; right: 0; height: 1px; background: linear-gradient(90deg, rgba(196,160,103,.6), rgba(196,160,103,.1)); }
   .steps li:last-child::before { display: none; }
@@ -244,10 +295,9 @@ const quick = [
     .steps { grid-template-columns: 1fr; gap: 1.5rem; }
     .steps li { display: grid; grid-template-columns: 44px 1fr; column-gap: 1.25rem; padding: 0; }
     .steps li::before { top: 52px; bottom: -1.5rem; left: 22px; right: auto; width: 1px; height: auto; background: rgba(196,160,103,.4); }
-    .num { grid-row: span 2; margin: 0; }
+    .num { grid-row: span 4; margin: 0; }
     .news { grid-template-columns: 1fr 1fr; }
     .n.feature { grid-column: 1 / -1; grid-row: auto; min-height: 240px; }
-    .news .n:nth-child(4) { grid-column: auto; }
     .msg { grid-template-columns: 1fr; }
     .portrait { max-width: 220px; }
   }
@@ -256,5 +306,6 @@ const quick = [
     .news { grid-template-columns: 1fr; }
     .yokak-in { flex-direction: column; align-items: flex-start; padding: 1.5rem; }
     .sec-head { flex-direction: column; align-items: flex-start; }
+    .nlist li { flex-direction: column; gap: .2rem; }
   }
 </style>

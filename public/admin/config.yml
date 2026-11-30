@@ -3,9 +3,11 @@
 
 backend:
   name: github
-  repo: DERNEK-GITHUB-HESABI/hudad-web   # TODO: derneğin GitHub deposu
+  repo: hudadorg-eng/hudad.org.tr
   branch: main
-  base_url: https://hudad-cms-oauth.example.workers.dev   # TODO: OAuth aracı (README'ye bakın)
+  # Giriş, sunucudaki /api/cms-auth.php ile yapılır (GitHub OAuth bilgileri hudad-data/config.php içinde)
+  base_url: https://hudad.org.tr
+  auth_endpoint: api/cms-auth.php
   commit_messages:
     create: '{{collection}}: "{{slug}}" eklendi'
     update: '{{collection}}: "{{slug}}" güncellendi'
@@ -62,9 +64,9 @@ collections:
 
   # ---------------------------------------------------------------- Etkinlikler
   - name: etkinlikler
-    label: Etkinlikler ve Takvim
+    label: Eğitim ve Etkinlikler
     label_singular: Etkinlik
-    description: Ana sayfadaki "Yaklaşan Tarihler" kutusunda tarihi geçmemiş ilk 4 kayıt gösterilir.
+    description: Ana sayfadaki takvim kutusunda tarihi geçmemiş ilk 4 kayıt gösterilir. Kayıt yokken her yıl tekrarlanan akreditasyon tarihleri gösterilir.
     folder: src/content/etkinlikler
     create: true
     slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
@@ -73,7 +75,7 @@ collections:
     fields:
       - { name: title, label: Başlık, widget: string }
       - { name: date, label: Tarih, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false }
-      - { name: place, label: Yer, widget: string, hint: "Örn. Ankara, Zoom", required: false }
+      - { name: place, label: Yer / biçim, widget: string, hint: "Örn. Ankara (yüz yüze), Çevrim içi", required: false }
       - name: type
         label: Tür
         widget: select
@@ -81,7 +83,7 @@ collections:
         options:
           - { label: Bilgilendirme toplantısı, value: bilgilendirme }
           - { label: Değerlendirici eğitimi, value: egitim }
-          - { label: Çalıştay / sempozyum / konferans, value: calistay }
+          - { label: Çalıştay / paydaş toplantısı, value: calistay }
           - { label: Başvuru takvimi tarihi, value: takvim }
           - { label: Diğer, value: diger }
       - { name: kayit, label: Siteden kayıt alınsın, widget: boolean, default: false, required: false, hint: "Açıksa etkinlik, Etkinlik Kaydı formundaki listede görünür." }
@@ -108,36 +110,52 @@ collections:
         label: Kategori
         widget: select
         options:
-          - { label: Akreditasyon Ölçütleri, value: olcutler }
-          - { label: Ölçütler Rehberi ve Değerlendirme Anahtarı, value: rehber }
+          - { label: HUDAD Değerlendirme Ölçütleri, value: olcutler }
+          - { label: Ölçütler Rehberi, value: rehber }
           - { label: Yönetmelik ve Yönergeler, value: yonergeler }
           - { label: Kılavuzlar, value: kilavuzlar }
           - { label: Formlar ve Şablonlar, value: formlar }
-      - { name: version, label: Sürüm no, widget: string, hint: "Örn. 1.0, 1.1, 2.0" }
-      - { name: approved, label: Yönetim Kurulu onay tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false }
-      - { name: effective, label: Yürürlük tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false }
+      - { name: version, label: Sürüm no, widget: string, required: false, hint: "Örn. 1.0, 1.1, 2.0" }
+      - { name: organ, label: Kabul eden organ, widget: select, required: false, options: ["Genel Kurul", "Yönetim Kurulu", "HAK"] }
+      - { name: approved, label: Kabul tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false, required: false }
+      - { name: effective, label: Yürürlük tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false, required: false }
+      - { name: summary, label: Kısa açıklama, widget: text, required: false }
+      - { name: draft, label: "Kabul sürecinde (sitede 'kabul sürecinde' etiketi gösterir)", widget: boolean, default: false, required: false }
       - { name: file, label: Dosya (PDF / DOCX), widget: file, required: false }
+      - { name: file2, label: "İkinci biçim (ör. Word sürümü)", widget: file, required: false }
       - { name: current, label: Güncel sürüm, widget: boolean, default: true }
       - { name: repealed, label: Yürürlükten kalkış tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false, required: false, hint: "Yalnızca güncel olmayan sürümler için" }
+      - { name: changes, label: "Başlıca değişiklikler (arşivde gösterilir)", widget: text, required: false }
 
   # ---------------------------------------------------------------- Akredite programlar
   - name: programlar
     label: Akredite Programlar
     label_singular: Program
+    description: Kararlar, itiraz süresi dolduğunda veya süresinde yapılan itiraz sonuçlandığında yayımlanır.
     folder: src/content/programlar
     create: true
-    slug: "{{fields.university}}"
+    slug: "{{fields.university}}-{{fields.language}}"
     identifier_field: university
-    summary: "{{university}} — {{decision}}"
+    summary: "{{university}} — {{decision_type}}"
     sortable_fields: [university, decision]
     fields:
       - { name: university, label: Üniversite, widget: string }
       - { name: faculty, label: Fakülte, widget: string, default: Hukuk Fakültesi }
-      - { name: city, label: Şehir, widget: string }
-      - { name: decision, label: Akreditasyon karar tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false }
-      - { name: years, label: Akreditasyon süresi (yıl), widget: number, value_type: int, min: 1, max: 10, default: 5 }
-      - { name: report, label: Değerlendirme raporu (PDF), widget: file, required: false }
-      - { name: sample, label: "Örnek kayıt (sayfada 'örnek veri' uyarısı gösterir)", widget: boolean, default: false, required: false }
+      - { name: language, label: Program öğretim dili, widget: string, default: Türkçe }
+      - name: decision_type
+        label: Karar türü
+        widget: select
+        options:
+          - { label: "Tam Akreditasyon – Sonraki Genel Değerlendirme (SGD)", value: SGD }
+          - { label: "Süreli Akreditasyon – Ara Rapor (AR)", value: AR }
+          - { label: "Süreli Akreditasyon – Ara Ziyaret (AZ)", value: AZ }
+          - { label: "Süre Uzatımı – Raporla Uzatma (RU)", value: RU }
+          - { label: "Süre Uzatımı – Ziyaretle Uzatma (ZU)", value: ZU }
+          - { label: "Sonlandırma (S)", value: S }
+      - { name: decision, label: Karar tarihi, widget: datetime, format: YYYY-MM-DD, date_format: DD.MM.YYYY, time_format: false }
+      - { name: valid_until, label: Geçerlilik, widget: string, hint: "Örn. 30.09.2032'ye kadar" }
+      - { name: summary, label: Değerlendirme özeti, widget: text, required: false }
+      - { name: report, label: Değerlendirme raporu / karar özeti (PDF), widget: file, required: false }
 
   # ---------------------------------------------------------------- Sayfalar
   - name: sayfalar
@@ -159,39 +177,44 @@ collections:
         i18n: duplicate
         options:
           - { label: "Hakkımızda ve Tarihçe", value: "/kurumsal/hakkimizda" }
+          - { label: "Başkanın Mesajı", value: "/kurumsal/baskanin-mesaji" }
           - { label: "Misyon, Vizyon ve Amaçlar", value: "/kurumsal/misyon-vizyon" }
           - { label: "Tüzük", value: "/kurumsal/tuzuk" }
           - { label: "Organizasyon Şeması", value: "/kurumsal/organizasyon-semasi" }
-          - { label: "Yönetim ve Denetim Kurulu", value: "/kurumsal/kurullar" }
-          - { label: "Hukuk Akreditasyon Kurulu (HAK)", value: "/kurumsal/hak" }
-          - { label: "Komiteler", value: "/kurumsal/komiteler" }
+          - { label: "Yönetim Kurulu ve Denetim Kurulu", value: "/kurumsal/kurullar" }
+          - { label: "Hukuk Eğitim Programları Akreditasyon Kurulu (HAK)", value: "/kurumsal/hak" }
+          - { label: "Komiteler ve Görev Tanımları", value: "/kurumsal/komiteler" }
           - { label: "Kalite Politikası", value: "/kurumsal/kalite-politikasi" }
-          - { label: "Etik, Tarafsızlık ve Çıkar Çatışması", value: "/kurumsal/etik-ilkeler" }
+          - { label: "Etik İlkeler, Tarafsızlık ve Çıkar Çatışması", value: "/kurumsal/etik-ilkeler" }
           - { label: "Stratejik Plan", value: "/kurumsal/stratejik-plan" }
           - { label: "Faaliyet Raporları", value: "/kurumsal/faaliyet-raporlari" }
-          - { label: "YÖKAK Dış Değerlendirme ve Yetkilendirme", value: "/kurumsal/yokak-yetkilendirme" }
+          - { label: "Ulusal Dış Değerlendirme ve Yetkilendirme", value: "/kurumsal/yokak-yetkilendirme" }
           - { label: "Uluslararası Üyelikler ve İş Birlikleri", value: "/kurumsal/uluslararasi" }
           - { label: "Kurumsal Kimlik ve Logo", value: "/kurumsal/kurumsal-kimlik" }
-          - { label: "Akreditasyon Neden Önemli?", value: "/akreditasyon/neden-akreditasyon" }
-          - { label: "Başvuru, Niyet Mektubu ve Takvim", value: "/akreditasyon/basvuru" }
+          - { label: "Akreditasyonun Anlamı ve Kazanımları", value: "/akreditasyon/neden-akreditasyon" }
+          - { label: "Akreditasyon Süreci (adımların ayrıntısı)", value: "/akreditasyon/surec" }
+          - { label: "Başvuru Koşulları, Başvuru Formu ve Teyit Mektubu", value: "/akreditasyon/basvuru" }
+          - { label: "Başvuru Takvimi", value: "/akreditasyon/takvim" }
           - { label: "Akreditasyon Ücretleri", value: "/akreditasyon/ucretler" }
-          - { label: "Değerlendirme Raporları ve Kararlar", value: "/akreditasyon/raporlar" }
+          - { label: "Değerlendirme Raporları ve Akreditasyon Kararları", value: "/akreditasyon/raporlar" }
           - { label: "İtiraz ve Şikâyet Usulü", value: "/akreditasyon/itiraz-sikayet" }
           - { label: "Tematik Analiz Raporları", value: "/akreditasyon/tematik-analiz" }
-          - { label: "Değerlendirici Çağrısı", value: "/degerlendiriciler/cagri" }
+          - { label: "HUDAD Değerlendirme Ölçütleri", value: "/belgeler/olcutler" }
+          - { label: "Ölçütler Rehberi", value: "/belgeler/olcutler-rehberi" }
+          - { label: "Değerlendirici Çağrısı ve Koşullar", value: "/degerlendiriciler/cagri" }
           - { label: "Değerlendirici Başvuru Formu (form üstündeki açıklama)", value: "/degerlendiriciler/basvuru" }
-          - { label: "Eğitimler ve Yetkinlik Sınavı", value: "/degerlendiriciler/egitimler" }
+          - { label: "Değerlendirici Eğitimleri", value: "/degerlendiriciler/egitimler" }
           - { label: "Öğrenci Değerlendirici", value: "/degerlendiriciler/ogrenci" }
           - { label: "Değerlendirici Listesi", value: "/degerlendiriciler/liste" }
-          - { label: "Etkinlik Takvimi", value: "/etkinlikler/takvim" }
+          - { label: "Eğitim ve Etkinlik Takvimi", value: "/etkinlikler/takvim" }
           - { label: "Etkinlik Kaydı (form üstündeki açıklama)", value: "/etkinlikler/kayit" }
           - { label: "Bilgilendirme Toplantıları", value: "/etkinlikler/bilgilendirme" }
-          - { label: "Değerlendirici Eğitimleri", value: "/etkinlikler/degerlendirici-egitimleri" }
-          - { label: "Çalıştay, Sempozyum, Konferans", value: "/etkinlikler/calistaylar" }
+          - { label: "Eğitim Sunumları ve Materyaller", value: "/etkinlikler/materyaller" }
+          - { label: "Çalıştaylar ve Paydaş Toplantıları", value: "/etkinlikler/calistaylar" }
           - { label: "Fotoğraf Albümü", value: "/etkinlikler/fotograflar" }
-          - { label: "Üyelik Koşulları ve Usul", value: "/uyelik/kosullar" }
-          - { label: "Üyelik Başvuru Formu (form üstündeki açıklama)", value: "/uyelik/basvuru" }
-          - { label: "Aidat Bilgileri", value: "/uyelik/aidat" }
+          - { label: "Üyelik Koşulları ve Başvuru Usulü", value: "/uyelik/kosullar" }
+          - { label: "Üyelik Başvuru Formu", value: "/uyelik/basvuru" }
+          - { label: "Aidat", value: "/uyelik/aidat" }
           - { label: "Üye Listesi", value: "/uyelik/uyeler" }
           - { label: "Yayınlar", value: "/yayinlar" }
           - { label: "Bağlantılar", value: "/baglantilar" }
@@ -215,7 +238,7 @@ collections:
           - { name: address, label: Adres, widget: string }
           - { name: email, label: Genel e-posta, widget: string }
           - { name: email_accreditation, label: Akreditasyon e-postası, widget: string }
-          - { name: phone, label: Telefon, widget: string }
+          - { name: phone, label: Telefon, widget: string, required: false, hint: "Boş bırakılırsa sitede gösterilmez" }
           - { name: yokak_status_tr, label: "Üst çubuk: YÖKAK durumu (TR)", widget: string }
           - { name: yokak_status_en, label: "Üst çubuk: YÖKAK durumu (EN)", widget: string }
           - { name: president_name, label: Başkanın adı, widget: string }

@@ -3,13 +3,17 @@ import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import { docCategories, fmtDate } from '../data/site';
 import { getCollection } from 'astro:content';
-const documents = (await getCollection('belgeler')).map((e) => e.data).sort((a, b) => a.title.localeCompare(b.title, 'tr'));
+// Sıra: Genel Kurul belgeleri önce, sonra Yönetim Kurulu; kendi içinde dosyadaki sıraya yakın kalması için başlığa göre
+const organRank = (o?: string) => (o === 'Genel Kurul' ? 0 : o === 'Yönetim Kurulu' ? 1 : 2);
+const documents = (await getCollection('belgeler')).map((e) => e.data)
+  .sort((a, b) => Number(a.draft) - Number(b.draft) || organRank(a.organ) - organRank(b.organ) || (a.title.startsWith('HUDAD') ? -1 : 0) - (b.title.startsWith('HUDAD') ? -1 : 0) || a.title.localeCompare(b.title, 'tr'));
 const current = documents.filter((d) => d.current);
 const archive = documents.filter((d) => !d.current).sort((a, b) => (b.repealed ?? '').localeCompare(a.repealed ?? ''));
 const ext = (f?: string) => (f?.split('.').pop() ?? 'pdf').toUpperCase();
+const isVer = (v: string) => /^\d/.test(v);
 ---
-<Base title="Ölçütler ve Belgeler" description="HUDAD akreditasyon ölçütleri, yönergeler, kılavuzlar, formlar ve arşiv.">
-  <PageHead title="Ölçütler ve Belgeler" lead="Yönetim Kurulunca onaylanmış güncel sürümler; her belgede sürüm, onay ve yürürlük tarihi yer alır." crumbs={[{ label: 'Ölçütler ve Belgeler' }]} />
+<Base title="Ölçütler ve Belgeler" description="HUDAD değerlendirme ölçütleri, Ölçütler Rehberi, yönetmelik ve yönergeler, kılavuzlar, formlar ve arşiv.">
+  <PageHead title="Ölçütler ve Belgeler" lead="HUDAD’ın ölçütleri, yönetmelik ve yönergeleri, kılavuzları ve formları. Her belgenin yürürlükteki sürümü yayımlanır, önceki sürümler arşivde saklanır." crumbs={[{ label: 'Ölçütler ve Belgeler' }]} />
   <section class="section">
     <div class="wrap layout">
       <nav class="toc" data-pagefind-ignore aria-label="Belge kategorileri">
@@ -23,22 +27,33 @@ const ext = (f?: string) => (f?.split('.').pop() ?? 'pdf').toUpperCase();
         {docCategories.map((c) => (
           <section id={c.id} class="cat">
             <h2>{c.tr}</h2>
+            {c.intro && <p class="cat-intro">{c.intro}</p>}
+            {c.more && <p class="cat-more"><a href={c.more.href}>{c.more.label} →</a></p>}
             <ul class="docs">
               {current.filter((d) => d.category === c.id).map((d) => (
                 <li class="doc card">
                   <span class:list={['ft', ext(d.file).toLowerCase()]}>{ext(d.file)}</span>
                   <div class="doc-body">
-                    <h3>{d.title}</h3>
-                    <dl>
-                      <div><dt>Sürüm:</dt> <dd>{d.version}</dd></div> <div><dt>YK onayı:</dt> <dd>{fmtDate(d.approved)}</dd></div> <div><dt>Yürürlük:</dt> <dd>{fmtDate(d.effective)}</dd></div>
-                    </dl>
+                    <h3>{d.title}{d.draft && <span class="draft">Kabul sürecinde</span>}</h3>
+                    {d.summary && <p class="sum">{d.summary}</p>}
+                    {(d.version || d.organ || d.approved || d.effective) && (
+                      <dl>
+                        {d.version && <div><dt>Sürüm:</dt> <dd>{d.version}</dd></div>}
+                        {d.organ && <div><dt>Kabul eden:</dt> <dd>{d.organ}</dd></div>}
+                        {d.approved && <div><dt>Kabul tarihi:</dt> <dd>{fmtDate(d.approved)}</dd></div>}
+                        {d.effective && <div><dt>Yürürlük:</dt> <dd>{fmtDate(d.effective)}</dd></div>}
+                      </dl>
+                    )}
                   </div>
-                  {d.file ? (
-                    <a class="dl" data-pagefind-ignore href={d.file} download aria-label={`${d.title} sürüm ${d.version} indir (${ext(d.file)})`}>
-                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                      <span>İndir</span>
-                    </a>
-                  ) : <span class="soon" data-pagefind-ignore>Dosya yakında</span>}
+                  <div class="dls" data-pagefind-ignore>
+                    {[d.file, d.file2].filter(Boolean).map((f) => (
+                      <a class="dl" href={f} download aria-label={`${d.title}${isVer(d.version) ? ` sürüm ${d.version}` : ''} indir (${ext(f)})`}>
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span>{d.file2 ? ext(f) : 'İndir'}</span>
+                      </a>
+                    ))}
+                    {!d.file && !d.file2 && <span class="soon">Dosya yakında</span>}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -46,13 +61,17 @@ const ext = (f?: string) => (f?.split('.').pop() ?? 'pdf').toUpperCase();
         ))}
         <section id="arsiv" class="cat">
           <h2>Arşiv</h2>
-          <p class="muted">Yürürlükten kalkan sürümler silinmez; karşılaştırma ve izlenebilirlik için burada saklanır.</p>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Belge</th><th>Sürüm</th><th>Yürürlük</th><th>Yürürlükten kalkış</th><th><span class="sr-only">Dosya</span></th></tr></thead>
-              <tbody>{archive.map((d) => <tr><td>{d.title}</td><td>{d.version}</td><td>{fmtDate(d.effective)}</td><td>{d.repealed ? fmtDate(d.repealed) : '—'}</td><td>{d.file ? <a href={d.file} download>{ext(d.file)}</a> : '—'}</td></tr>)}</tbody>
-            </table>
-          </div>
+          <p class="cat-intro">HUDAD Değerlendirme Ölçütlerinin, Ölçütler Rehberinin ve HUDAD mevzuatının önceki sürümleri burada yer alır. Arşivleme Yönergesi uyarınca bu belgelerin bütün sürümleri süresiz saklanır. Her sürüm yürürlükte kaldığı dönemle birlikte gösterilir; böylece bir programın hangi ölçütlere göre değerlendirildiği her zaman izlenebilir.</p>
+          {archive.length === 0 ? (
+            <p class="notice">Bu sayfada henüz önceki sürüm bulunmamaktadır. Bir belge güncellendiğinde önceki sürümü, değişikliklerin özetiyle birlikte buraya taşınır.</p>
+          ) : (
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Belge</th><th>Sürüm</th><th>Yürürlükte olduğu dönem</th><th>Başlıca değişiklikler</th><th><span class="sr-only">Dosya</span></th></tr></thead>
+                <tbody>{archive.map((d) => <tr><td>{d.title}</td><td>{d.version || '—'}</td><td>{d.effective ? fmtDate(d.effective) : '…'} – {d.repealed ? fmtDate(d.repealed) : '…'}</td><td>{d.changes ?? '—'}</td><td>{d.file ? <a href={d.file} download>{ext(d.file)}</a> : '—'}</td></tr>)}</tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
     </div>
@@ -76,6 +95,11 @@ const ext = (f?: string) => (f?.split('.').pop() ?? 'pdf').toUpperCase();
   .ft.docx { background: #2b579a; }
   .doc-body { flex: 1; min-width: 0; }
   .doc h3 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+  .cat-intro { color: var(--muted); max-width: 72ch; margin: 0 0 .5rem; }
+  .cat-more { margin: 0 0 1rem; font-size: .92rem; font-weight: 600; }
+  .sum { margin: 0 0 .4rem; font-size: .88rem; color: var(--muted); }
+  .draft { display: inline-block; margin-left: .5rem; padding: .1rem .5rem; border-radius: 999px; background: #f3ead9; color: var(--brass-dark); font-size: .72rem; font-weight: 600; vertical-align: .1em; }
+  .dls { display: flex; flex-direction: column; gap: .4rem; align-items: flex-end; }
   dl { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0; font-size: .83rem; color: var(--muted); }
   dl div { display: flex; gap: .35rem; }
   dt { font-weight: 600; } dd { margin: 0; }

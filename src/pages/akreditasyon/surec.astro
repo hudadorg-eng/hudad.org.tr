@@ -1,51 +1,87 @@
 ---
+// Akreditasyon süreci: üstte 3 aşama / 12 adımlık görsel akış (src/data/site.ts),
+// altında yönetim panelindeki "Akreditasyon Süreci" sayfasının metni.
+import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import { processSteps } from '../../data/site';
-const details = [
-  ['Fakülte dekanlığı', 'Yaklaşık 1 ay'],
-  ['Program öz değerlendirme ekibi', '6–9 ay'],
-  ['Değerlendirme takımı', '2–3 gün ziyaret'],
-  ['Takım başkanı ve HUDAD', '1–2 ay'],
-  ['Hukuk Akreditasyon Kurulu', 'Yıllık karar toplantısı'],
-];
+import { processPhases } from '../../data/site';
+import { getSayfa } from '../../lib/content';
+
+const entry = await getSayfa('/akreditasyon/surec', 'tr');
+const Content = entry ? (await render(entry)).Content : null;
+let n = 0;
+const phases = processPhases.map((p) => ({ ...p, steps: p.steps.map((s) => ({ ...s, n: ++n })) }));
 ---
-<Base title="Akreditasyon Süreci" description="HUDAD akreditasyon sürecinin adımları, sorumlular ve süreler.">
-  <PageHead title="Akreditasyon Süreci" lead="Niyet mektubundan akreditasyon kararına kadar her adım; kimin, ne zaman ve hangi belgeyle sorumlu olduğu." crumbs={[{ label: 'Akreditasyon' }, { label: 'Süreç' }]} />
+<Base title="Akreditasyon Süreci" description={entry?.data.lead ?? 'HUDAD akreditasyon sürecinin aşamaları, adımları ve tarihleri.'}>
+  <PageHead title="Akreditasyon Süreci" lead={entry?.data.lead ?? 'Başvurudan akreditasyon kararına: üç aşama, on iki adım.'} crumbs={[{ label: 'Akreditasyon' }, { label: 'Süreç' }]} />
   <section class="section">
     <div class="wrap">
-      <p class="notice">Süreler örnek olarak verilmiştir; Akreditasyon Süreçleri Yönergesi esas alınarak güncellenecektir.</p>
-      <ol class="flow">
-        {processSteps.map((s, i) => (
-          <li class="card">
-            <span class="n">{i + 1}</span>
-            <div>
-              <h2>{s.t}</h2>
-              <p>{s.d}</p>
-              <dl><div><dt>Sorumlu</dt><dd>{details[i][0]}</dd></div><div><dt>Süre</dt><dd>{details[i][1]}</dd></div></dl>
-            </div>
+      <ol class="phases">
+        {phases.map((p, i) => (
+          <li class="phase card">
+            <header>
+              <span class="pn">{i + 1}</span>
+              <div>
+                <p class="when">{p.when}</p>
+                <h2>{p.t}</h2>
+                <p class="pd">{p.d}</p>
+              </div>
+            </header>
+            <ol class="steps">
+              {p.steps.map((s) => (
+                <li>
+                  <span class="sn">{s.n}</span>
+                  <div>
+                    <h3>{s.t}{s.when && <span class="sw">{s.when}</span>}</h3>
+                    <p>{s.d}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </li>
         ))}
       </ol>
+
+      {Content && (
+        <article class="prose detail" id="ayrinti">
+          <h2>Adımların ayrıntısı</h2>
+          <Content />
+        </article>
+      )}
+
       <div class="after card">
         <h2>Karardan sonra</h2>
-        <p>Akredite edilen programlar ara raporlarla izlenir. Karara karşı <a href="/akreditasyon/itiraz-sikayet">itiraz usulü</a> uygulanabilir. Tüm kararlar <a href="/akreditasyon/akredite-programlar">akredite programlar</a> listesinde, raporlarıyla birlikte yayımlanır.</p>
-        <div class="btns"><a class="btn btn-dark" href="/akreditasyon/basvuru">Başvuru koşulları</a><a class="btn" href="/belgeler">İlgili belgeler →</a></div>
+        <p>Akredite edilen programlar karar türüne göre ara rapor ya da ara ziyaretle izlenir; karar türleri <a href="/akreditasyon/raporlar">Değerlendirme Raporları ve Akreditasyon Kararları</a> sayfasında açıklanmıştır. Fakülte, kararın tebliğinden itibaren 30 gün içinde <a href="/akreditasyon/itiraz-sikayet">itiraz</a> edebilir. Kararlar, itiraz süreci tamamlandıktan sonra <a href="/akreditasyon/akredite-programlar">Akredite Programlar</a> listesinde ilan edilir.</p>
+        <div class="btns">
+          <a class="btn btn-dark" href="/akreditasyon/basvuru">Başvuru koşulları</a>
+          <a class="btn btn-dark" href="/akreditasyon/takvim">Başvuru takvimi</a>
+          <a class="btn" href="/belgeler">İlgili belgeler →</a>
+        </div>
       </div>
     </div>
   </section>
 </Base>
 <style>
-  .flow { list-style: none; padding: 0; margin: 2rem 0; display: grid; gap: 1rem; position: relative; }
-  .flow li { display: grid; grid-template-columns: 64px 1fr; gap: 1.25rem; padding: 1.5rem; align-items: start; }
-  .n { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--navy-800); color: var(--brass); font: 600 1.3rem var(--serif); }
-  .flow h2 { font-size: 1.35rem; margin-bottom: .35rem; }
-  .flow p { color: var(--muted); margin-bottom: .9rem; }
-  dl { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0; font-size: .9rem; }
-  dl div { display: flex; gap: .5rem; }
-  dt { font-weight: 600; color: var(--brass-dark); }
-  dd { margin: 0; }
+  .phases { list-style: none; padding: 0; margin: 0 0 2.5rem; display: grid; gap: 1.25rem; }
+  .phase { padding: 1.75rem; }
+  .phase > header { display: grid; grid-template-columns: 64px 1fr; gap: 1.25rem; align-items: start; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+  .pn { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--navy-800); color: var(--brass); font: 600 1.35rem var(--serif); }
+  .when { margin: 0 0 .2rem; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--brass-dark); }
+  .phase h2 { font-size: 1.4rem; margin: 0 0 .35rem; }
+  .pd { margin: 0; color: var(--muted); }
+  .steps { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem 1.5rem; }
+  .steps li { display: grid; grid-template-columns: 34px 1fr; gap: .75rem; align-items: start; }
+  .sn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--brass); color: var(--navy-800); font: 600 .9rem var(--sans); }
+  .steps h3 { font: 600 1rem/1.35 var(--sans); margin: .2rem 0 .3rem; color: var(--navy-900); }
+  .sw { display: block; font-size: .8rem; font-weight: 500; color: var(--brass-dark); margin-top: .1rem; }
+  .steps p { margin: 0; font-size: .92rem; color: var(--muted); }
+  .detail { margin: 0 auto 2.5rem; }
+  .detail img { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
   .after { padding: 2rem; background: #fbf6ec; }
+  .after h2 { font-size: 1.35rem; }
   .btns { display: flex; gap: .75rem; flex-wrap: wrap; }
-  @media (max-width: 560px) { .flow li { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) {
+    .phase { padding: 1.25rem; }
+    .phase > header { grid-template-columns: 1fr; gap: .75rem; }
+  }
 </style>

@@ -84,13 +84,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && $csrfOk()) {
 
 // Özgeçmiş indirme
 if (isset($_GET['dosya'])) {
-    $st = db()->prepare('SELECT file FROM submissions WHERE id = ?');
+    $st = db()->prepare('SELECT file, type FROM submissions WHERE id = ?');
     $st->execute([(int)$_GET['dosya']]);
-    $f = $st->fetchColumn();
+    $row = $st->fetch() ?: [];
+    $f = $row['file'] ?? null;
     $path = $f ? data_dir() . '/uploads/' . basename($f) : '';
     if (!$path || !is_file($path)) { http_response_code(404); exit('Dosya bulunamadı.'); }
+    $suffix = ($row['type'] ?? '') === 'degerlendirici' ? 'ozgecmis' : 'ek';
     header('Content-Type: application/pdf');
-    header('Content-Disposition: attachment; filename="kayit-' . (int)$_GET['dosya'] . '-ozgecmis.pdf"');
+    header('Content-Disposition: attachment; filename="kayit-' . (int)$_GET['dosya'] . '-' . $suffix . '.pdf"');
     header('Content-Length: ' . filesize($path));
     readfile($path);
     exit;
@@ -113,7 +115,7 @@ if (isset($_GET['csv'], $types[$_GET['csv']])) {
         foreach (array_keys($cols) as $k) {
             $v = (string)($d[$k] ?? '');
             // Excel formül enjeksiyonuna karşı
-            if ($v !== '' && in_array($v[0], ['=', '+', '-', '@'], true)) $v = "'" . $v;
+            if ($v !== '' && in_array($v[0], ['=', '+', '-', '@', "\t", "\r"], true)) $v = "'" . $v;
             $row[] = $v;
         }
         fputcsv($out, $row, ';', '"', '');
@@ -142,6 +144,10 @@ if (isset($_GET['id'])) {
             <?php elseif (($f['kind'] ?? '') === 'email' && !empty($d[$k])): ?>
               <a href="mailto:<?= h($d[$k]) ?>"><?= h($d[$k]) ?></a>
             <?php else: ?><?= nl2br(h($d[$k] ?? '—')) ?><?php endif; ?></dd>
+      <?php endforeach; ?>
+      <?php foreach (array_diff_key($d, $def['fields']) as $k => $v): // form tanımı sonradan değiştiyse eski alanlar ?>
+        <dt><?= h((string)$k) ?> <span class="muted small">(eski alan)</span></dt>
+        <dd><?= nl2br(h(is_scalar($v) ? (string)$v : json_encode($v, JSON_UNESCAPED_UNICODE))) ?></dd>
       <?php endforeach; ?>
     </dl>
     <div class="actions">

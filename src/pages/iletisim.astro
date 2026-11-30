@@ -4,62 +4,138 @@ import PageHead from '../components/PageHead.astro';
 import FormShell from '../components/FormShell.astro';
 import Field from '../components/Field.astro';
 import { org } from '../data/site';
+
+// Harita yalnızca ziyaretçi "Haritayı göster"e tıklayınca (üçüncü taraf) yüklenir
+const mapQuery = encodeURIComponent(org.address);
+const mapEmbed = `https://maps.google.com/maps?q=${mapQuery}&z=16&output=embed`;
+const mapLink = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
 ---
-<Base title="İletişim" description="HUDAD iletişim bilgileri, iletişim ile şikâyet ve öneri formu.">
-  <PageHead title="İletişim" lead="Sorularınız, şikâyet ve önerileriniz için bize ulaşın. Şikâyetler İtiraz ve Şikâyet Yönergesine göre kayıt altına alınır." crumbs={[{ label: 'İletişim' }]} />
+<Base title="İletişim" description="HUDAD Genel Sekreterliği iletişim bilgileri, iletişim formu ile şikâyet ve öneri formu.">
+  <PageHead title="İletişim" lead="Sorularınız, şikâyet ve önerileriniz için bize ulaşın. Şikâyetler İtiraz ve Şikâyet Yönergesine göre incelenir." crumbs={[{ label: 'İletişim' }]} />
   <section class="section">
     <div class="wrap grid">
       <aside class="info">
         <div class="card box">
-          <h2>İletişim Bilgileri</h2>
+          <h2>HUDAD Genel Sekreterliği</h2>
           <dl>
-            <dt>Adres</dt> <dd>{org.address}</dd>
-            <dt>E-posta</dt> <dd><a href={`mailto:${org.email}`}>{org.email}</a></dd>
-            <dt>Akreditasyon</dt> <dd><a href={`mailto:${org.emailAccreditation}`}>{org.emailAccreditation}</a></dd>
-            <dt>Telefon</dt> <dd>{org.phone}</dd>
+            {org.address && <><dt>Adres</dt> <dd>{org.address}</dd></>}
+            {org.phone && <><dt>Telefon</dt> <dd><a href={`tel:${org.phone.replace(/[^\d+]/g, '')}`}>{org.phone}</a></dd></>}
+            {org.email && <><dt>Genel yazışmalar</dt> <dd><a href={`mailto:${org.email}`}>{org.email}</a></dd></>}
+            {org.emailAccreditation && <><dt>Akreditasyon başvuruları</dt> <dd><a href={`mailto:${org.emailAccreditation}`}>{org.emailAccreditation}</a></dd></>}
           </dl>
+          <p class="notice formal">Akreditasyon başvuruları, itirazlar ve diğer süreli işlemler, ilgili yönergelerde belirtilen yollarla Genel Sekreterliğe yapılır. Örneğin itiraz, kurumun rektörü veya yetkilendirdiği kişinin imzaladığı dilekçeyle, yazılı olarak ya da güvenli elektronik imzayla yapılır. Bu işlemler iletişim formuyla yapılamaz.</p>
         </div>
-        <div class="map" data-pagefind-ignore role="img" aria-label="Harita: Çukurambar, Ankara">
-          <span>Harita alanı — çerez onayından sonra yüklenecek</span>
-        </div>
+        {org.address && (
+          <div class="map" id="map" data-pagefind-ignore data-src={mapEmbed}>
+            <p><strong>Harita</strong><br />{org.address}</p>
+            <button type="button" class="btn btn-dark" id="mapLoad">Haritayı göster</button>
+            <p class="small">Harita Google Haritalar’dan yüklenir; tıkladığınızda Google’a bağlantı kurulur. <a href={mapLink} target="_blank" rel="noopener">Yeni sekmede aç →</a></p>
+          </div>
+        )}
       </aside>
 
       <div class="card box" id="sikayet">
         <div class="tabs" role="tablist" aria-label="Form türü">
-          <button role="tab" aria-selected="true" data-type="iletisim" type="button">Genel iletişim</button>
-          <button role="tab" aria-selected="false" data-type="sikayet" type="button">Şikâyet ve öneri</button>
+          <button role="tab" id="tab-iletisim" aria-controls="panel-iletisim" aria-selected="true" data-type="iletisim" type="button">İletişim formu</button>
+          <button role="tab" id="tab-sikayet" aria-controls="panel-sikayet" aria-selected="false" data-type="sikayet" type="button">Şikâyet ve öneri</button>
         </div>
-        <FormShell type="iletisim" id="contactForm">
-          <div class="row">
-            <Field name="name" label="Ad Soyad" required autocomplete="name" maxlength={120} />
-            <Field name="email" label="E-posta" type="email" required autocomplete="email" maxlength={160} />
+
+        <div role="tabpanel" id="panel-iletisim" aria-labelledby="tab-iletisim" data-panel="iletisim">
+          <p class="intro">Sorularınızı ve görüşlerinizi bu formla iletebilirsiniz. Mesajınız Genel Sekreterliğe ulaşır.</p>
+          <FormShell type="iletisim" id="contactForm">
+            <div class="row">
+              <Field name="name" label="Ad soyad" required autocomplete="name" maxlength={120} />
+              <Field name="org" label="Kurum" autocomplete="organization" maxlength={200} />
+            </div>
+            <div class="row">
+              <Field name="email" label="E-posta" type="email" required autocomplete="email" maxlength={160} />
+              <Field name="phone" label="Telefon" type="tel" autocomplete="tel" maxlength={30} />
+            </div>
+            <Field name="subject" label="Konu" type="select" required options={['Akreditasyon süreci', 'Değerlendiricilik', 'Eğitim ve etkinlikler', 'Üyelik', 'Basın', 'Diğer']} />
+            <Field name="message" label="Mesaj" type="textarea" required rows={6} maxlength={5000} />
+          </FormShell>
+          <p class="notice form-note">Akreditasyon başvurusu, itiraz ve resmî yazışmalar bu formla yapılamaz.</p>
+        </div>
+
+        <div role="tabpanel" id="panel-sikayet" aria-labelledby="tab-sikayet" data-panel="sikayet" hidden>
+          <div class="intro">
+            <p>HUDAD’ın hizmet ve süreçlerinden ya da bu süreçlerde görev alanların tutum ve davranışlarından memnun kalmadığınız bir durumu veya geliştirmemizi istediğiniz bir konuyu bize bildirebilirsiniz. Şikâyetler İtiraz ve Şikâyet Yönergesine göre incelenir, öneriler Sürekli İyileştirme Komitesinin çalışmalarında değerlendirilir.</p>
+            <details class="how" open>
+              <summary>Şikâyetler nasıl incelenir?</summary>
+              <ul>
+                <li>Şikâyet, durumun öğrenilmesinden itibaren 15 gün içinde, gerekçe ve varsa belgeleriyle birlikte iletilir.</li>
+                <li>Genel Sekreterlik şikâyeti 7 gün içinde şekil yönünden inceler ve izleyen 7 gün içinde İtiraz ve Şikâyet Komisyonuna iletir.</li>
+                <li>Komisyon şikâyeti en geç 30 gün içinde inceler. Yönetim Kurulunun kararı, alındığı tarihten itibaren 15 gün içinde size yazılı olarak bildirilir.</li>
+                <li>Kimliğiniz, rızanız olmadıkça şikâyet edilen kişiye açıklanmaz. Şikâyette bulunmak, sonraki hiçbir değerlendirmede aleyhinize sonuç doğurmaz.</li>
+                <li>Akreditasyon kararlarına itiraz bu formla yapılamaz, itiraz usulü Akreditasyon bölümündeki <a href="/akreditasyon/itiraz-sikayet">İtiraz ve şikâyet usulü</a> sayfasında açıklanmıştır.</li>
+              </ul>
+            </details>
           </div>
-          <Field name="org" label="Kurum" autocomplete="organization" maxlength={200} />
-          <div id="catField" hidden>
-            <Field name="category" label="Konu" type="select" options={['Akreditasyon süreci hakkında şikâyet', 'Değerlendirici hakkında şikâyet', 'Öneri', 'Diğer']} />
-          </div>
-          <Field name="message" label="Mesajınız" type="textarea" required rows={6} maxlength={5000} />
-        </FormShell>
+          <FormShell type="sikayet" id="complaintForm">
+            <Field name="request_type" label="Başvuru türü" type="radio" required options={['Şikâyet', 'Öneri']} />
+            <div class="row">
+              <Field name="name" label="Ad soyad" required autocomplete="name" maxlength={120} />
+              <Field name="org" label="Kurum" autocomplete="organization" maxlength={200} />
+            </div>
+            <div class="row">
+              <Field name="position" label="Görev" autocomplete="organization-title" maxlength={120} />
+              <Field name="email" label="E-posta" type="email" required autocomplete="email" maxlength={160} />
+            </div>
+            <div class="row">
+              <Field name="phone" label="Telefon" type="tel" autocomplete="tel" maxlength={30} />
+              <Field name="capacity" label="Sıfatınız" type="select" required options={['Fakülte yöneticisi veya mensubu', 'Değerlendirici', 'Öğrenci', 'Diğer']} />
+            </div>
+            <Field name="process" label="İlgili süreç" type="select" required options={['Başvuru', 'Saha ziyareti', 'Raporlama', 'Eğitim', 'Üyelik', 'Diğer']} />
+            <div class="row">
+              <Field name="event_date" label="Olayın tarihi" type="date" />
+              <Field name="learned_date" label="Öğrenildiği tarih" type="date" />
+            </div>
+            <Field name="message" label="Açıklama ve gerekçe" type="textarea" required rows={7} maxlength={8000} />
+            <Field name="attachment" label="Ek belge (PDF, en fazla 5 MB)" type="file" accept="application/pdf,.pdf"
+              hint="Birden fazla belgeniz varsa tek bir PDF dosyasında birleştirebilirsiniz." />
+            <Field name="identity_consent" label="Kimliğimin şikâyet edilen kişiye açıklanmasına" type="radio" required options={['İzin veriyorum', 'İzin vermiyorum']} />
+          </FormShell>
+        </div>
       </div>
     </div>
   </section>
 </Base>
 <script>
-  const form = document.getElementById('contactForm') as HTMLFormElement;
   const tabs = document.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-  const typeInput = form.querySelector<HTMLInputElement>('input[name="type"]')!;
-  const catWrap = document.getElementById('catField')!;
-  const cat = catWrap.querySelector('select')!;
-  const set = (t: string) => {
-    tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.type === t)));
-    typeInput.value = t;
-    catWrap.hidden = t !== 'sikayet';
-    cat.required = t === 'sikayet';
-    cat.disabled = t !== 'sikayet'; // genel iletişimde gönderilmez
+  const panels = document.querySelectorAll<HTMLElement>('[data-panel]');
+  const set = (t: string, updateHash = false) => {
+    tabs.forEach((b) => {
+      const on = b.dataset.type === t;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    panels.forEach((p) => { p.hidden = p.dataset.panel !== t; });
+    if (updateHash) history.replaceState(null, '', t === 'sikayet' ? '#sikayet' : location.pathname + location.search);
   };
-  tabs.forEach((b) => b.addEventListener('click', () => set(b.dataset.type!)));
-  set(location.hash === '#sikayet' ? 'sikayet' : 'iletisim');
-  // form.reset() gizli tür alanını sıfırlamaz; seçili sekme korunur
+  tabs.forEach((b) => {
+    b.addEventListener('click', () => set(b.dataset.type!, true));
+    b.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const next = b.dataset.type === 'iletisim' ? 'sikayet' : 'iletisim';
+      set(next, true);
+      document.getElementById(`tab-${next}`)?.focus();
+    });
+  });
+  const fromHash = () => set(location.hash === '#sikayet' ? 'sikayet' : 'iletisim');
+  fromHash();
+  addEventListener('hashchange', fromHash);
+
+  // Harita: tıklamayla yüklenir
+  document.getElementById('mapLoad')?.addEventListener('click', () => {
+    const box = document.getElementById('map')!;
+    const f = document.createElement('iframe');
+    f.src = box.dataset.src!;
+    f.title = 'HUDAD Genel Sekreterliği konumu';
+    f.loading = 'lazy';
+    f.referrerPolicy = 'no-referrer-when-downgrade';
+    box.replaceChildren(f);
+    box.classList.add('loaded');
+  });
 </script>
 <style>
   .grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 2rem; align-items: start; }
@@ -72,10 +148,22 @@ import { org } from '../data/site';
   dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .6rem 1.25rem; font-size: .95rem; }
   dt { font-weight: 600; color: var(--brass-dark); }
   dd { margin: 0; }
-  .map { aspect-ratio: 4/3; border-radius: var(--radius); border: 1px solid var(--line); display: grid; place-items: center; text-align: center; padding: 1.5rem; color: var(--muted); font-size: .85rem;
+  .formal { margin: 1.25rem 0 0; font-size: .88rem; }
+  .form-note { margin: 1.25rem 0 0; font-size: .9rem; }
+  .map { aspect-ratio: 4/3; border-radius: var(--radius); border: 1px solid var(--line); display: grid; place-content: center; justify-items: center; gap: .75rem; text-align: center; padding: 1.5rem; color: var(--muted); font-size: .9rem;
     background: repeating-linear-gradient(45deg, #eef1f5 0 12px, #e6eaf0 12px 24px); }
-  .tabs { display: inline-flex; background: var(--navy-100); border-radius: 999px; padding: 4px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .map p { margin: 0; }
+  .map .small { font-size: .8rem; max-width: 34ch; }
+  .map.loaded { padding: 0; overflow: hidden; display: block; }
+  .map iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .tabs { display: inline-flex; background: var(--navy-100); border-radius: 999px; padding: 4px; margin-bottom: 1.5rem; flex-wrap: wrap; max-width: 100%; }
   .tabs button { border: 0; background: none; font: 600 .9rem var(--sans); padding: .6rem 1.1rem; border-radius: 999px; cursor: pointer; color: var(--navy-800); }
   .tabs button[aria-selected="true"] { background: #fff; box-shadow: var(--shadow); }
+  .intro { margin-bottom: 1.25rem; color: var(--muted); font-size: .95rem; }
+  .intro p { margin: 0 0 .75rem; }
+  .how { background: #fbf6ec; border-left: 3px solid var(--brass); border-radius: 0 10px 10px 0; padding: .85rem 1rem; }
+  .how summary { font-weight: 600; color: var(--navy-900); cursor: pointer; }
+  .how ul { margin: .6rem 0 0; padding-left: 1.1rem; display: grid; gap: .35rem; font-size: .9rem; }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { .box { padding: 1.25rem; } dl { grid-template-columns: 1fr; gap: .15rem; } dd { margin-bottom: .5rem; } }
 </style>

@@ -33,6 +33,11 @@ const { type, submitLabel = 'Gönder', id } = Astro.props;
     const btn = form.querySelector('button[type="submit"]');
     const tokenInput = form.querySelector('input[name="token"]');
 
+    // Tarih alanları: gelecek tarih seçilemez (sunucu da denetler)
+    const now = new Date();
+    const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+    form.querySelectorAll('input[type="date"]:not([max])').forEach((i) => { i.max = today; });
+
     const show = (kind, html) => { status.className = 'status ' + kind; status.innerHTML = html; status.focus(); };
     const unavailable = () => show('err', `Form şu anda kullanılamıyor. Lütfen <a href="mailto:${fallbackEmail}">${fallbackEmail}</a> adresine yazın.`);
 
@@ -63,7 +68,7 @@ const { type, submitLabel = 'Gönder', id } = Astro.props;
           loadToken();
         } else {
           for (const [name, msg] of Object.entries(j.fields || {})) {
-            const input = form.querySelector(`[name="${CSS.escape(name)}"]`);
+            const input = form.querySelector(`[name="${CSS.escape(name)}"]`) || form.querySelector(`[name="${CSS.escape(name)}[]"]`);
             if (!input) continue;
             input.setAttribute('aria-invalid', 'true');
             const p = document.createElement('p');
@@ -107,6 +112,11 @@ const { type, submitLabel = 'Gönder', id } = Astro.props;
   .hform .radios { display: flex; flex-wrap: wrap; gap: .5rem; }
   .hform .radios label { display: flex; align-items: center; gap: .45rem; padding: .6rem .9rem; border: 1.5px solid #cfc8ba; border-radius: 10px; background: #fff; cursor: pointer; font-size: .93rem; }
   .hform .radios label:has(input:checked) { border-color: var(--navy-700); background: var(--navy-100); }
-  .hform .radios input { accent-color: var(--navy-700); }
-  @media (max-width: 640px) { .hform .row { grid-template-columns: 1fr; } }
+  .hform .radios input { accent-color: var(--navy-700); flex-shrink: 0; }
+  .hform .field > .check { color: var(--text); }
+  .hform .field > .check .opt { color: var(--muted); }
+  .hform .sub { border-left: 3px solid var(--brass); background: #fbf6ec; padding: 1rem 1rem .25rem; border-radius: 0 10px 10px 0; margin-bottom: 1rem; }
+  .hform .sub[hidden] { display: none; }
+  .hform .sub > p { margin: 0 0 .75rem; font-weight: 600; font-size: .92rem; }
+  .hform .group-title { font: 600 1.05rem var(--serif); color: var(--navy-900); margin: 1.5rem 0 .75rem; padding-top: 1rem; border-top: 1px solid var(--line); }  @media (max-width: 640px) { .hform .row { grid-template-columns: 1fr; } }
 </style>

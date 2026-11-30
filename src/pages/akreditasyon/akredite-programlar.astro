@@ -1,67 +1,73 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
-import { fmtDate } from '../../data/site';
+import { fmtDate, decisionTypes } from '../../data/site';
 import { getCollection } from 'astro:content';
-const programs = (await getCollection('programlar')).map((e) => ({ ...e.data, uni: e.data.university, fac: e.data.faculty }))
-  .sort((a, b) => b.decision.localeCompare(a.decision) || a.uni.localeCompare(b.uni, 'tr'));
-const hasSample = programs.some((p) => p.sample);
+const programs = (await getCollection('programlar')).map((e) => e.data)
+  .sort((a, b) => a.university.localeCompare(b.university, 'tr') || a.language.localeCompare(b.language, 'tr'));
 const years = [...new Set(programs.map((p) => p.decision.slice(0, 4)))].sort().reverse();
-const unis = [...new Set(programs.map((p) => p.uni))].sort((a, b) => a.localeCompare(b, 'tr'));
-const until = (iso: string, y: number) => { const d = new Date(iso); d.setFullYear(d.getFullYear() + y); return d.toISOString().slice(0, 10); };
+const unis = [...new Set(programs.map((p) => p.university))].sort((a, b) => a.localeCompare(b, 'tr'));
 ---
-<Base title="Akredite Programlar" description="HUDAD tarafından akredite edilen hukuk lisans programları, karar tarihleri ve değerlendirme raporları.">
-  <PageHead title="Akredite Programlar" lead="Akreditasyon kararları ve değerlendirme raporları şeffaflık ilkesi gereği kamuya açıktır." crumbs={[{ label: 'Akreditasyon' }, { label: 'Akredite Programlar' }]} />
+<Base title="Akredite Programlar" description="HUDAD tarafından akredite edilen hukuk lisans programları, karar türleri, akreditasyon süreleri ve değerlendirme sonuçlarının özeti.">
+  <PageHead title="Akredite Programlar" lead="HUDAD tarafından akredite edilen hukuk lisans programları, karar türü, akreditasyon süresi ve değerlendirme sonuçlarının özetiyle birlikte bu sayfada ilan edilir." crumbs={[{ label: 'Akreditasyon' }, { label: 'Akredite Programlar' }]} />
   <section class="section">
     <div class="wrap">
-      {hasSample && <p class="notice"><strong>Örnek veri:</strong> Tablodaki kayıtlar tasarım amaçlıdır; henüz verilmiş bir akreditasyon kararı bulunmamaktadır.</p>}
-      {programs.length === 0 && <p class="notice">Henüz akredite edilmiş program bulunmamaktadır.</p>}
-      <form class="filters" id="filters" role="search" aria-label="Programları süz">
-        <div class="field"><label for="f-q">Ara</label><input id="f-q" type="search" placeholder="Üniversite veya şehir" /></div>
-        <div class="field"><label for="f-uni">Üniversite</label><select id="f-uni"><option value="">Tümü</option>{unis.map((u) => <option>{u}</option>)}</select></div>
-        <div class="field"><label for="f-year">Karar yılı</label><select id="f-year"><option value="">Tümü</option>{years.map((y) => <option>{y}</option>)}</select></div>
-      </form>
-      <p class="count" aria-live="polite"><span id="count">{programs.length}</span> program listeleniyor</p>
-      <div class="table-wrap">
-        <table>
-          <caption class="sr-only">Akredite hukuk lisans programları</caption>
-          <thead><tr><th scope="col">Üniversite / Fakülte</th><th scope="col">Şehir</th><th scope="col">Karar tarihi</th><th scope="col">Süre</th><th scope="col">Geçerlilik</th><th scope="col">Rapor</th></tr></thead>
-          <tbody id="rows">
-            {programs.map((p) => (
-              <tr data-uni={p.uni} data-year={p.decision.slice(0, 4)} data-text={`${p.uni} ${p.city}`.toLocaleLowerCase('tr')}>
-                <td><strong>{p.uni}</strong><br /><span class="sub">{p.fac} · Hukuk Lisans Programı</span></td>
-                <td>{p.city}</td>
-                <td><time datetime={p.decision}>{fmtDate(p.decision)}</time></td>
-                <td><span class="badge">{p.years} yıl</span></td>
-                <td>{fmtDate(until(p.decision, p.years))}</td>
-                <td>{p.report ? <a href={p.report} class="pdf">Rapor (PDF)</a> : <span class="sub">Yayımlanacak</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <p class="intro">Kararlar, itiraz süresi dolduğunda veya süresinde yapılan itiraz sonuçlandığında yayımlanır. Karar türlerinin anlamı <a href="/akreditasyon/raporlar">Değerlendirme Raporları ve Akreditasyon Kararları</a> sayfasında açıklanmıştır.</p>
+      {programs.length === 0 ? (
+        <p class="notice">HUDAD’ın YÖKAK yetkilendirme süreci devam ettiğinden henüz akredite edilmiş program bulunmamaktadır. İlk kararlar, değerlendirme süreçleri tamamlandığında bu sayfada ilan edilecektir.</p>
+      ) : (
+        <>
+          <form class="filters" id="filters" role="search" aria-label="Programları süz">
+            <div class="field"><label for="f-q">Ara</label><input id="f-q" type="search" placeholder="Üniversite veya program" /></div>
+            <div class="field"><label for="f-uni">Üniversite</label><select id="f-uni"><option value="">Tümü</option>{unis.map((u) => <option>{u}</option>)}</select></div>
+            <div class="field"><label for="f-year">Karar yılı</label><select id="f-year"><option value="">Tümü</option>{years.map((y) => <option>{y}</option>)}</select></div>
+          </form>
+          <p class="count" aria-live="polite"><span id="count">{programs.length}</span> program listeleniyor</p>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Akredite hukuk lisans programları</caption>
+              <thead><tr><th scope="col">Üniversite</th><th scope="col">Fakülte</th><th scope="col">Program (öğretim dili)</th><th scope="col">Karar türü</th><th scope="col">Geçerlilik</th><th scope="col">Değerlendirme özeti</th></tr></thead>
+              <tbody id="rows">
+                {programs.map((p) => (
+                  <tr data-uni={p.university} data-year={p.decision.slice(0, 4)} data-text={`${p.university} ${p.faculty} ${p.language}`.toLocaleLowerCase('tr')}>
+                    <td><strong>{p.university}</strong></td>
+                    <td>{p.faculty}</td>
+                    <td>Hukuk Lisans Programı ({p.language})</td>
+                    <td><span class="badge" title={decisionTypes[p.decision_type]}>{p.decision_type}</span><br /><span class="sub">{decisionTypes[p.decision_type]}<br />Karar: <time datetime={p.decision}>{fmtDate(p.decision)}</time></span></td>
+                    <td>{p.valid_until}</td>
+                    <td>{p.summary && <span>{p.summary}</span>}{p.report ? <><br /><a href={p.report} class="pdf">Rapor (PDF)</a></> : !p.summary && <span class="sub">Yayımlanacak</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   </section>
 </Base>
 <script>
-  const q = document.getElementById('f-q') as HTMLInputElement;
-  const u = document.getElementById('f-uni') as HTMLSelectElement;
-  const y = document.getElementById('f-year') as HTMLSelectElement;
-  const rows = [...document.querySelectorAll<HTMLTableRowElement>('#rows tr')];
-  const count = document.getElementById('count')!;
-  const run = () => {
-    const t = q.value.trim().toLocaleLowerCase('tr');
-    let n = 0;
-    rows.forEach((r) => {
-      const ok = (!t || r.dataset.text!.includes(t)) && (!u.value || r.dataset.uni === u.value) && (!y.value || r.dataset.year === y.value);
-      r.hidden = !ok; if (ok) n++;
-    });
-    count.textContent = String(n);
-  };
-  [q, u, y].forEach((el) => el.addEventListener('input', run));
-  document.getElementById('filters')!.addEventListener('submit', (e) => e.preventDefault());
+  const q = document.getElementById('f-q') as HTMLInputElement | null;
+  const u = document.getElementById('f-uni') as HTMLSelectElement | null;
+  const y = document.getElementById('f-year') as HTMLSelectElement | null;
+  if (q && u && y) {
+    const rows = [...document.querySelectorAll<HTMLTableRowElement>('#rows tr')];
+    const count = document.getElementById('count')!;
+    const run = () => {
+      const t = q.value.trim().toLocaleLowerCase('tr');
+      let n = 0;
+      rows.forEach((r) => {
+        const ok = (!t || r.dataset.text!.includes(t)) && (!u.value || r.dataset.uni === u.value) && (!y.value || r.dataset.year === y.value);
+        r.hidden = !ok; if (ok) n++;
+      });
+      count.textContent = String(n);
+    };
+    [q, u, y].forEach((el) => el.addEventListener('input', run));
+    document.getElementById('filters')!.addEventListener('submit', (e) => e.preventDefault());
+  }
 </script>
 <style>
+  .intro { max-width: 70ch; color: var(--muted); }
   .filters { display: grid; grid-template-columns: 2fr 1.5fr 1fr; gap: 1rem; margin-top: 1.5rem; }
   .count { font-size: .9rem; color: var(--muted); }
   .sub { color: var(--muted); font-size: .85rem; }

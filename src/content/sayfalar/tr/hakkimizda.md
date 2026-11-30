@@ -1,25 +1,42 @@
 ---
 title: "Hakkımızda ve Tarihçe"
 path: "/kurumsal/hakkimizda"
-lead: "Hukuk eğitiminin niteliğini bağımsız ve şeffaf bir süreçle güvence altına almak için kurulduk."
+lead: "HUDAD, Türkiye’de hukuk eğitiminin kalitesinin yükseltilmesine katkıda bulunmak amacıyla 2024 yılında Ankara’da kurulmuştur."
 ---
-> Örnek metin — derneğin onaylı “Hakkımızda” metniyle değiştirilecektir.
+Hukuk Eğitim Programları Değerlendirme ve Akreditasyon Derneği (HUDAD), 2024 yılında Ankara’da kurulmuştur. Dernek, 5253 sayılı Dernekler Kanunu ve 4721 sayılı Türk Medeni Kanunu hükümlerine tabidir, dernek kütük numarası 06-156-153’tür.
 
-Hukuk Eğitimi Programları Değerlendirme ve Akreditasyon Derneği (HUDAD), Türkiye'deki hukuk lisans programlarının eğitim kalitesini ölçütlere dayalı olarak değerlendirmek ve akredite etmek amacıyla kurulmuş bir sivil toplum kuruluşudur.
+HUDAD’ın temel amacı, hukuk eğitim programları için akreditasyon, değerlendirme ve bilgilendirme çalışmaları yaparak Türkiye’de hukuk eğitiminin kalitesinin yükseltilmesine katkıda bulunmaktır. Böylece güncel gelişmelere uyum sağlayabilen, daha nitelikli hukukçuların yetişmesine ve toplumun hukuk güvenliğinin güçlenmesine hizmet etmeyi hedefler.
 
-## Ne yapıyoruz?
+Bu amaçla HUDAD,
 
-Hukuk fakültelerinin özdeğerlendirme süreçlerini destekliyor, bağımsız değerlendirme takımlarıyla saha ziyaretleri gerçekleştiriyor ve Hukuk Akreditasyon Kurulu (HAK) aracılığıyla akreditasyon kararları veriyoruz. Ölçütlerimizi, kararlarımızı ve değerlendirme raporlarımızı kamuoyuyla paylaşıyoruz.
+- hukuk fakültelerinin başvurusu üzerine hukuk lisans programlarını değerlendirir ve akredite eder,
+- akreditasyon çalışmalarında görev alacak değerlendiricileri seçer ve eğitir,
+- program yöneticilerini ve öğretim üyelerini program değerlendirmesi konusunda bilgilendirir,
+- paydaşların bugünkü ve gelecekteki ihtiyaçlarını izleyerek değerlendirme ilkelerini gözden geçirir,
+- ulusal ve uluslararası kuruluşlarla iş birliği yapar, seminer, çalıştay ve konferanslar düzenler.
 
-## İlkelerimiz
+HUDAD’ın akreditasyon faaliyeti, hukuk fakültelerinde yürütülen hukuk lisans programlarını kapsar.
 
-- **Bağımsızlık:** Kararlar, çıkar çatışmasından arındırılmış kurullarca verilir.
-- **Şeffaflık:** Ölçütler, süreçler ve raporlar kamuya açıktır.
-- **Katılımcılık:** Öğrenci, akademisyen ve uygulamacılar sürecin parçasıdır.
-- **Sürekli iyileşme:** Geri bildirimlerle kendimizi de düzenli olarak değerlendiririz.
+## Kurucu üyelerimiz
 
-## Tarihçe
+HUDAD, hukuk fakültelerinde görev yapan on iki öğretim üyesinin girişimiyle kurulmuştur:
 
-- **2025** — Kurucu üyelerin bir araya gelmesi ve derneğin kuruluşu.
-- **2026** — Akreditasyon ölçütlerinin ve yönergelerin kabulü; değerlendirici havuzunun oluşturulması.
-- **Aralık 2026** — YÖKAK yetkilendirme başvurusu.
+- Prof. Dr. Süleyman YILMAZ
+- Prof. Dr. İlhan ÜZÜLMEZ
+- Prof. Dr. Ahmet Hamdi TOPAL
+- Prof. Dr. Abdulkerim YILDIRIM
+- Prof. Dr. Bülent KENT
+- Prof. Dr. Mahmut KOCA
+- Prof. Dr. Murat DOĞAN
+- Prof. Dr. İbrahim ÖZBAY
+- Prof. Dr. Muhittin ASTARLI
+- Doç. Dr. Hamdi PINAR
+- Doç. Dr. M. Ayhan TEKİNSOY
+- Doç. Dr. Selman DURSUN
+
+## Kilometre taşları
+
+- **2024** — HUDAD Ankara’da kuruldu ve 06-156-153 kütük numarasıyla kaydedildi.
+- **Haziran 2025** — İlk Genel Kurul toplandı, Yönetim Kurulu ve Denetim Kurulu seçildi.
+- **Aralık 2026** — Çalışma Yönetmeliği ile değerlendirme ve akreditasyon yönergeleri kabul edildi.
+- YÖKAK’a yetkilendirme başvurusu yapıldı.
